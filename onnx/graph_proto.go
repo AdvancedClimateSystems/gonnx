@@ -578,7 +578,7 @@ func readUint64ArrayFromBytes(data []byte) ([]uint64, error) {
 			break
 		}
 
-		values = append(values, uint64(binary.LittleEndian.Uint32(element)))
+		values = append(values, binary.LittleEndian.Uint64(element))
 	}
 
 	if err != io.EOF {
