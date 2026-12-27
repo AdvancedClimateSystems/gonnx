@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops"
+	"github.com/advancedclimatesystems/gonnx/v2/onnx"
 	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 	"github.com/stretchr/testify/assert"
 )
@@ -15,12 +16,45 @@ func TestReshapeInit(t *testing.T) {
 	}{
 		{5, nil},
 		{13, nil},
+		{14, nil},
 	}
 
 	for _, test := range tests {
 		r := reshapeVersions[test.version]()
 		err := r.Init(nil)
 		assert.Equal(t, test.err, err)
+	}
+}
+
+func TestReshapeAllowZero(t *testing.T) {
+	tests := []struct {
+		allowZero  int64
+		inputShape []int
+		newShape   []int64
+		expected   tensor.Shape
+	}{
+		{0, []int{2, 3}, []int64{0, 3}, []int{2, 3}},
+		{1, []int{0, 3}, []int64{3, 0}, []int{3, 0}},
+		{1, []int{2, 3}, []int64{0, 6}, nil},
+		{1, []int{0, 3}, []int64{0, -1}, nil},
+	}
+
+	for _, test := range tests {
+		reshape := reshapeVersions[14]()
+		assert.NoError(t, reshape.Init(&onnx.NodeProto{
+			Attribute: []*onnx.AttributeProto{{Name: "allowzero", I: test.allowZero}},
+		}))
+
+		res, err := reshape.Apply([]*tensor.Tensor{
+			tensor.Zeros(tensor.Float32, test.inputShape...), tensor.New(test.newShape, len(test.newShape)),
+		})
+
+		if test.expected == nil {
+			assert.Error(t, err)
+		} else {
+			assert.NoError(t, err)
+			assert.Equal(t, test.expected, res[0].Shape())
+		}
 	}
 }
 

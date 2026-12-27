@@ -11,11 +11,16 @@ var reshapeTypeConstraints = [][]tensor.DataType{ops.AllTypes, {tensor.Int64}}
 const (
 	ReshapeMinInputs = 2
 	ReshapeMaxInputs = 2
+
+	// allowZeroVersion is the operator version that introduced the allowzero attribute.
+	allowZeroVersion = 14
 )
 
 // Reshape represents the ONNX reshape operator.
 type Reshape struct {
 	ops.BaseOperator
+
+	allowZero bool
 }
 
 // newReshape creates a new reshape operator.
@@ -32,7 +37,19 @@ func newReshape(version int, typeConstraints [][]tensor.DataType) ops.Operator {
 }
 
 // Init initializes the reshape operator.
-func (r *Reshape) Init(*onnx.NodeProto) error {
+func (r *Reshape) Init(n *onnx.NodeProto) error {
+	if r.Version() < allowZeroVersion {
+		return nil
+	}
+
+	for _, attr := range n.GetAttribute() {
+		if attr.GetName() != "allowzero" {
+			return ops.ErrInvalidAttribute(attr.GetName(), r)
+		}
+
+		r.allowZero = ops.Int64ToBool(attr.GetI())
+	}
+
 	return nil
 }
 
@@ -45,7 +62,7 @@ func (r *Reshape) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
 		return nil, err
 	}
 
-	err = processShape(newShape, t.Shape())
+	err = processShape(newShape, t.Shape(), r.allowZero)
 	if err != nil {
 		return nil, err
 	}
@@ -58,9 +75,11 @@ func (r *Reshape) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
 	return []*tensor.Tensor{out}, nil
 }
 
-func processShape(newShape, currentShape []int) error {
+// processShape replaces the special values in newShape: -1 is inferred from the remaining
+// dimensions, and 0 is copied from currentShape unless allowZero makes it an empty dimension.
+func processShape(newShape, currentShape []int, allowZero bool) error {
 	for i := 0; i < len(newShape); i++ {
-		if newShape[i] == 0 {
+		if newShape[i] == 0 && !allowZero {
 			if i >= len(currentShape) {
 				return ops.ErrDimension("could not infer dim size")
 			}
@@ -84,6 +103,10 @@ func processShape(newShape, currentShape []int) error {
 
 				if newShape[j] == -1 {
 					return ops.ErrDimension("at most one -1 dim size is allowed")
+				}
+
+				if newShape[j] == 0 {
+					return ops.ErrDimension("cannot infer the -1 dim size next to an empty dimension")
 				}
 
 				remainingSize /= newShape[j]

@@ -74,7 +74,6 @@ var ignoredTests = []string{
 	"test_softmax_axis_0_expanded_ver18",              // Opset18
 	"test_softmax_large_number_expanded_ver18",        // Opset18
 	"test_softmax_axis_2_expanded_ver18",              // Opset18
-	"test_reshape_allowzero_reordered",                // Opset14
 
 	"test_identity_opt",      // Error in test? Can not read in input tensor. https://github.com/onnx/onnx/issues/6842
 	"test_identity_sequence", // Sequence types are not supported; its input is a SequenceProto, not a TensorProto.
@@ -510,6 +509,7 @@ var expectedTests = []string{
 	"test_prelu_broadcast",
 	"test_prelu_example",
 	"test_relu",
+	"test_reshape_allowzero_reordered",
 	"test_reshape_extended_dims",
 	"test_reshape_negative_dim",
 	"test_reshape_negative_extended_dims",
