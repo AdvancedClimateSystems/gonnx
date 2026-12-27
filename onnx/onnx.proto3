@@ -8,9 +8,12 @@
 
 syntax = "proto3";
 
-package onnx;
+// The package name and the path this file is compiled under are registered globally
+// in every Go binary. They contain the major version, so that several major versions
+// of gonnx, or another ONNX library, can be linked into one binary.
+package gonnx.v2.onnx;
 
-option go_package = "./onnx";
+option go_package = "github.com/advancedclimatesystems/gonnx/v2/onnx";
 
 // Overview
 //
