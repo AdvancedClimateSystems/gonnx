@@ -91,7 +91,7 @@ func NewModelFromBytes(bytesModel []byte) (*Model, error) {
 	return NewModel(mp)
 }
 
-// NewModel creates a new model ready for inference given a path to an onnx file.
+// NewModel creates a new model ready for inference from an onnx.ModelProto.
 func NewModel(mp *onnx.ModelProto) (*Model, error) {
 	params, err := mp.Graph.Params()
 	if err != nil {
