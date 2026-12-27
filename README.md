@@ -39,8 +39,8 @@ package main
 import (
     "log"
 
-    "github.com/advancedclimatesystems/gonnx"
-    "github.com/advancedclimatesystems/gonnx/tensor"
+    "github.com/advancedclimatesystems/gonnx/v2"
+    "github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 func main() {

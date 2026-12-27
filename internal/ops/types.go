@@ -1,6 +1,6 @@
 package ops
 
-import "github.com/advancedclimatesystems/gonnx/tensor"
+import "github.com/advancedclimatesystems/gonnx/v2/tensor"
 
 // FloatType is a type that describes a float value. Can be either float32 or float64.
 type FloatType = tensor.Float

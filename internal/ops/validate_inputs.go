@@ -3,7 +3,7 @@ package ops
 import (
 	"slices"
 
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // ValidateInputs validates if a list of nodes has enough (not too few or too many) nodes.

@@ -1,7 +1,7 @@
 package ops
 
 import (
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // MatMulInto computes out = op(a)·op(b) for row-major matrices, where op(a) is an m×k

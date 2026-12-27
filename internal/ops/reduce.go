@@ -4,7 +4,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // Reduction identifies how the elements along reduced axes are combined.

@@ -1,6 +1,6 @@
 package reducemax
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var reduceMaxVersions = ops.OperatorVersions{
 	1:  ops.NewOperatorConstructor(newReduceMax, 1, reduceMax11TypeConstraints),

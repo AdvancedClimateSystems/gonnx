@@ -1,6 +1,6 @@
 package slice
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var sliceVersions = ops.OperatorVersions{
 	1:  newSlice1,

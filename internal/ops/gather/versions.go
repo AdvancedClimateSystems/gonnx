@@ -1,6 +1,6 @@
 package gather
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var gatherVersions = ops.OperatorVersions{
 	1:  ops.NewOperatorConstructor(newGather, 1, gatherTypeConstraints),

@@ -1,6 +1,6 @@
 package sigmoid
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var sigmoidVersions = ops.OperatorVersions{
 	6:  ops.NewOperatorConstructor(newSigmoid, 6, sigmoidTypeConstraints),

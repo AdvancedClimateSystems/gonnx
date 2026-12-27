@@ -1,8 +1,8 @@
 package ops
 
 import (
-	"github.com/advancedclimatesystems/gonnx/onnx"
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/onnx"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 type OperatorVersions map[int64]OperatorFactory

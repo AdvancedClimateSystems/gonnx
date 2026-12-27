@@ -1,6 +1,6 @@
 package lstm
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var lstmVersions = ops.OperatorVersions{
 	7: ops.NewOperatorConstructor(newLSTM, 7, lstmTypeConstraints),

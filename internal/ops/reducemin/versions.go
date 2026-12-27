@@ -1,6 +1,6 @@
 package reducemin
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var reduceMinVersions = ops.OperatorVersions{
 	1:  ops.NewOperatorConstructor(newReduceMin, 1, reduceMin11TypeConstraints),

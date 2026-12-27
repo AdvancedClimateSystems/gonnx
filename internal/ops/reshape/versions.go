@@ -1,6 +1,6 @@
 package reshape
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var reshapeVersions = ops.OperatorVersions{
 	5:  ops.NewOperatorConstructor(newReshape, 5, reshapeTypeConstraints),

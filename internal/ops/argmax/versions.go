@@ -1,7 +1,7 @@
 package argmax
 
 import (
-	"github.com/advancedclimatesystems/gonnx/internal/ops"
+	"github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 )
 
 var argMaxVersions = ops.OperatorVersions{

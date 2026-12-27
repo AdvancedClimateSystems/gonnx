@@ -1,7 +1,7 @@
 package ops
 
 import (
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // BroadcastType describes how the shapes of the inputs of an operator are aligned.

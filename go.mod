@@ -1,4 +1,4 @@
-module github.com/advancedclimatesystems/gonnx
+module github.com/advancedclimatesystems/gonnx/v2
 
 go 1.27
 

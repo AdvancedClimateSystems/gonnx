@@ -1,6 +1,6 @@
 package shape
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var shapeVersions = ops.OperatorVersions{
 	1:  ops.NewOperatorConstructor(newShape, 1, shapeTypeConstraints),

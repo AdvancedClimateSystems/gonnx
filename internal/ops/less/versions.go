@@ -1,6 +1,6 @@
 package less
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var lessVersions = ops.OperatorVersions{
 	7:  ops.NewOperatorConstructor(newLess, 7, less7TypeConstraints),

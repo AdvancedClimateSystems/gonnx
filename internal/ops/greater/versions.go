@@ -1,6 +1,6 @@
 package greater
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var greaterVersions = ops.OperatorVersions{
 	7:  ops.NewOperatorConstructor(newGreater, 7, greater7TypeConstraints),

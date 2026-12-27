@@ -1,6 +1,6 @@
 package reducemean
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var reduceMeanVersions = ops.OperatorVersions{
 	1:  ops.NewOperatorConstructor(newReduceMean, 1, reduceMeanTypeConstraints),

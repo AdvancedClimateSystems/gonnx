@@ -3,7 +3,7 @@ package ops
 import (
 	"fmt"
 
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // Concrete implementation for shared operator methods.

@@ -3,7 +3,7 @@ package ops
 import (
 	"testing"
 
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 	"github.com/stretchr/testify/assert"
 )
 

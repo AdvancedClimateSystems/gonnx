@@ -1,6 +1,6 @@
 package matmul
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var matMulVersions = ops.OperatorVersions{
 	1:  ops.NewOperatorConstructor(newMatMul, 1, matmul1TypeConstraints),

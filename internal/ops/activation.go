@@ -4,7 +4,7 @@ import (
 	"math"
 	"unsafe"
 
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // Activation is an element-wise activation function of the recurrent operators LSTM, GRU

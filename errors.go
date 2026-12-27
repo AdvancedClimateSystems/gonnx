@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/advancedclimatesystems/gonnx/internal/ops"
-	"github.com/advancedclimatesystems/gonnx/onnx"
+	"github.com/advancedclimatesystems/gonnx/v2/internal/ops"
+	"github.com/advancedclimatesystems/gonnx/v2/onnx"
 )
 
 var errModel = errors.New("gonnx model error")

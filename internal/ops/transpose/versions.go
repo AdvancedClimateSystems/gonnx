@@ -1,6 +1,6 @@
 package transpose
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var transposeVersions = ops.OperatorVersions{
 	1:  ops.NewOperatorConstructor(newTranspose, 1, transposeTypeConstraint),

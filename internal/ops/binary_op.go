@@ -3,7 +3,7 @@ package ops
 import (
 	"math"
 
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // BinaryOp describes a general operation between 2 tensors with 1 tensor as result. The

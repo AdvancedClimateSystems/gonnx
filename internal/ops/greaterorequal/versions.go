@@ -1,6 +1,6 @@
 package greaterorequal
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var greaterOrEqualVersions = ops.OperatorVersions{
 	12: ops.NewOperatorConstructor(newGreaterOrEqual, 12, greaterOrEqualTypeConstraints),

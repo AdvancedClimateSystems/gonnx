@@ -1,7 +1,7 @@
 package ops
 
 import (
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // DTypeToONNXType returns the ONNX TensorProto data type of a tensor data type.

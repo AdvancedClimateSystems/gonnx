@@ -1,7 +1,7 @@
 package div
 
 import (
-	"github.com/advancedclimatesystems/gonnx/internal/ops"
+	"github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 )
 
 var divVersions = ops.OperatorVersions{

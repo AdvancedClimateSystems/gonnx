@@ -5,9 +5,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/advancedclimatesystems/gonnx/internal/ops"
-	"github.com/advancedclimatesystems/gonnx/onnx"
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/internal/ops"
+	"github.com/advancedclimatesystems/gonnx/v2/onnx"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 	"google.golang.org/protobuf/proto"
 )
 

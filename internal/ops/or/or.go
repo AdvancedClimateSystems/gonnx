@@ -1,9 +1,9 @@
 package or
 
 import (
-	"github.com/advancedclimatesystems/gonnx/internal/ops"
-	"github.com/advancedclimatesystems/gonnx/onnx"
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/internal/ops"
+	"github.com/advancedclimatesystems/gonnx/v2/onnx"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 var orTypeConstraints = [][]tensor.DataType{{tensor.Bool}, {tensor.Bool}}

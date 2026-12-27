@@ -1,7 +1,7 @@
 package ops
 
 import (
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // Strided returns a tensor of the given shape whose element at index (i0, i1, ...) is the

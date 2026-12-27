@@ -1,7 +1,7 @@
 package expand
 
 import (
-	"github.com/advancedclimatesystems/gonnx/internal/ops"
+	"github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 )
 
 var expandVersions = ops.OperatorVersions{

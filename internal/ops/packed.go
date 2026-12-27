@@ -1,6 +1,6 @@
 package ops
 
-import "github.com/advancedclimatesystems/gonnx/tensor"
+import "github.com/advancedclimatesystems/gonnx/v2/tensor"
 
 // panelWidth is the number of outputs the SIMD kernels compute at once: a packed matrix
 // interleaves the weights of that many outputs.

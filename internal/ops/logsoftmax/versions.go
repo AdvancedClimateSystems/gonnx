@@ -1,6 +1,6 @@
 package logsoftmax
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var logSoftmaxVersions = ops.OperatorVersions{
 	1:  ops.NewOperatorConstructor(newLogSoftmax, 1, logSoftmaxTypeConstraints),

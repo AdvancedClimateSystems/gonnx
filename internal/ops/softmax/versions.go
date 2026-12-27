@@ -1,6 +1,6 @@
 package softmax
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var softmaxVersions = ops.OperatorVersions{
 	1:  ops.NewOperatorConstructor(newSoftmax, 1, softmaxTypeConstraints),

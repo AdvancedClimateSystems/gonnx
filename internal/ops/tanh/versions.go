@@ -1,6 +1,6 @@
 package tanh
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var tanhVersions = ops.OperatorVersions{
 	6:  ops.NewOperatorConstructor(newTanh, 6, tanhTypeConstraint),

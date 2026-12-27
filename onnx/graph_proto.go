@@ -11,7 +11,7 @@ import (
 	"io"
 	"math"
 
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // InputNames returns the input names for a GraphProto.

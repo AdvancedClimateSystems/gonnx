@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math/rand"
 
-	"github.com/advancedclimatesystems/gonnx/onnx"
-	"github.com/advancedclimatesystems/gonnx/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/onnx"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // InputFixture is a function that generates inputs for ops. Useful in testing.

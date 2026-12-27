@@ -1,6 +1,6 @@
 package unsqueeze
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var unsqueezeVersions = ops.OperatorVersions{
 	1:  newUnsqueeze1,

@@ -1,6 +1,6 @@
 package mul
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var mulVersions = ops.OperatorVersions{
 	7:  ops.NewOperatorConstructor(newMul, 7, mulTypeConstraints),

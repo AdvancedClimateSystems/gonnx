@@ -1,6 +1,6 @@
 package sub
 
-import "github.com/advancedclimatesystems/gonnx/internal/ops"
+import "github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 
 var subVersions = ops.OperatorVersions{
 	7:  ops.NewOperatorConstructor(newSub, 7, subTypeConstraints),
