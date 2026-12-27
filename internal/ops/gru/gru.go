@@ -30,6 +30,7 @@ type GRU struct {
 	activations       []string
 	direction         ops.SequenceProcessDirection
 	hiddenSize        int
+	batchFirst        bool
 	linearBeforeReset bool
 
 	inputWeights     *ops.PreparedWeights
@@ -83,6 +84,13 @@ func (g *GRU) Init(n *onnx.NodeProto) error {
 			}
 		case ops.HiddenSizeAttr:
 			g.hiddenSize = int(attr.GetI())
+		case ops.LayoutAttr:
+			batchFirst, err := ops.ParseBatchFirst(attr, g, g.Version())
+			if err != nil {
+				return err
+			}
+
+			g.batchFirst = batchFirst
 		case "linear_before_reset":
 			g.linearBeforeReset = ops.Int64ToBool(attr.GetI())
 		default:
@@ -95,6 +103,14 @@ func (g *GRU) Init(n *onnx.NodeProto) error {
 
 // Apply applies the gru operator.
 func (g *GRU) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
+	if g.batchFirst {
+		return ops.ApplyBatchFirst(inputs, g.applySequenceFirst)
+	}
+
+	return g.applySequenceFirst(inputs)
+}
+
+func (g *GRU) applySequenceFirst(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
 	if inputs[4] != nil {
 		return nil, ops.ErrUnsupportedInput("sequence lens", g.BaseOperator)
 	}

@@ -8,7 +8,7 @@ import (
 )
 
 func TestResolveOpset(t *testing.T) {
-	_, err := resolveOpset(13)
+	_, err := resolveOpset(14)
 	assert.Nil(t, err)
 }
 

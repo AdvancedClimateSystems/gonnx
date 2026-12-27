@@ -31,6 +31,7 @@ type LSTM struct {
 	activations     []string
 	direction       ops.SequenceProcessDirection
 	hiddenSize      int
+	batchFirst      bool
 	inputForget     bool
 
 	outputs []string
@@ -80,6 +81,13 @@ func (l *LSTM) Init(n *onnx.NodeProto) error {
 			}
 		case ops.HiddenSizeAttr:
 			l.hiddenSize = int(attr.GetI())
+		case ops.LayoutAttr:
+			batchFirst, err := ops.ParseBatchFirst(attr, l, l.Version())
+			if err != nil {
+				return err
+			}
+
+			l.batchFirst = batchFirst
 		case "input_forget":
 			l.inputForget = attr.GetI() == 1
 		default:
@@ -94,6 +102,14 @@ func (l *LSTM) Init(n *onnx.NodeProto) error {
 
 // Apply applies the lstm operator.
 func (l *LSTM) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
+	if l.batchFirst {
+		return ops.ApplyBatchFirst(inputs, l.applySequenceFirst)
+	}
+
+	return l.applySequenceFirst(inputs)
+}
+
+func (l *LSTM) applySequenceFirst(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
 	if inputs[4] != nil {
 		return nil, ops.ErrUnsupportedInput("sequence_lens", l.BaseOperator)
 	}

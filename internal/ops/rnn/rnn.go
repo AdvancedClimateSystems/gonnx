@@ -29,6 +29,7 @@ type RNN struct {
 	activations     []string
 	direction       ops.SequenceProcessDirection
 	hiddenSize      int
+	batchFirst      bool
 
 	inputWeights     *ops.PreparedWeights
 	recurrentWeights *ops.PreparedWeights
@@ -73,6 +74,13 @@ func (r *RNN) Init(n *onnx.NodeProto) error {
 			}
 		case ops.HiddenSizeAttr:
 			r.hiddenSize = int(attr.GetI())
+		case ops.LayoutAttr:
+			batchFirst, err := ops.ParseBatchFirst(attr, r, r.Version())
+			if err != nil {
+				return err
+			}
+
+			r.batchFirst = batchFirst
 		default:
 			return ops.ErrInvalidAttribute(attr.GetName(), r)
 		}
@@ -83,6 +91,14 @@ func (r *RNN) Init(n *onnx.NodeProto) error {
 
 // Apply applies the rnn operator.
 func (r *RNN) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
+	if r.batchFirst {
+		return ops.ApplyBatchFirst(inputs, r.applySequenceFirst)
+	}
+
+	return r.applySequenceFirst(inputs)
+}
+
+func (r *RNN) applySequenceFirst(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
 	if inputs[4] != nil {
 		return nil, ops.ErrUnsupportedInput("sequence lens", r.BaseOperator)
 	}

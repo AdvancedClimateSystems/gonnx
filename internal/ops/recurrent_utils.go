@@ -3,6 +3,7 @@ package ops
 import (
 	"fmt"
 
+	"github.com/advancedclimatesystems/gonnx/v2/onnx"
 	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
@@ -25,7 +26,11 @@ const (
 	ClipAttr            = "clip"
 	DirectionAttr       = "direction"
 	HiddenSizeAttr      = "hidden_size"
+	LayoutAttr          = "layout"
 )
+
+// LayoutVersion is the operator version that introduced the layout attribute.
+const LayoutVersion = 14
 
 // RecurrentDims are the dimensions of the input of a recurrent operator.
 type RecurrentDims struct {
@@ -97,4 +102,66 @@ func InitialState[T FloatType](initial *tensor.Tensor, size int) []T {
 	}
 
 	return state
+}
+
+// ParseBatchFirst reads the layout attribute of a recurrent operator. It reports whether
+// the batch, instead of the sequence, is the first dimension of the inputs and outputs.
+func ParseBatchFirst(attr *onnx.AttributeProto, operator Operator, version int) (bool, error) {
+	if version < LayoutVersion {
+		return false, ErrInvalidAttribute(attr.GetName(), operator)
+	}
+
+	switch attr.GetI() {
+	case 0:
+		return false, nil
+	case 1:
+		return true, nil
+	default:
+		return false, ErrUnsupportedAttribute(attr.GetName(), operator)
+	}
+}
+
+// ApplyBatchFirst runs a recurrent operator that computes sequence first on inputs that
+// have the batch as first dimension, and returns its outputs batch first as well.
+func ApplyBatchFirst(
+	inputs []*tensor.Tensor, apply func([]*tensor.Tensor) ([]*tensor.Tensor, error),
+) ([]*tensor.Tensor, error) {
+	sequenceFirst := append([]*tensor.Tensor(nil), inputs...)
+
+	// X, initial_h and, for the LSTM, initial_c. The other inputs have no batch dimension.
+	for _, i := range []int{0, 5, 6} {
+		if i >= len(inputs) || inputs[i] == nil {
+			continue
+		}
+
+		swapped, err := Transpose(inputs[i], 1, 0, 2)
+		if err != nil {
+			return nil, err
+		}
+
+		sequenceFirst[i] = swapped
+	}
+
+	outputs, err := apply(sequenceFirst)
+	if err != nil {
+		return nil, err
+	}
+
+	batchFirst := make([]*tensor.Tensor, len(outputs))
+
+	for i, output := range outputs {
+		// Y_h and Y_c: [num_directions, batch_size, hidden_size].
+		perm := []int{1, 0, 2}
+		if i == 0 {
+			// Y: [seq_length, num_directions, batch_size, hidden_size].
+			perm = []int{2, 0, 1, 3}
+		}
+
+		batchFirst[i], err = Transpose(output, perm...)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return batchFirst, nil
 }

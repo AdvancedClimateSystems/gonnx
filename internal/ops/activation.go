@@ -62,7 +62,18 @@ func Sigmoid(X *tensor.Tensor) (*tensor.Tensor, error) {
 
 // ReLU performs the ReLU operation on a tensor.
 func ReLU(X *tensor.Tensor) (*tensor.Tensor, error) {
-	return mapFloat(X, relu[float32], relu[float64])
+	switch X.DataType() {
+	case tensor.Int8:
+		return Map(X, relu[int8]), nil
+	case tensor.Int16:
+		return Map(X, relu[int16]), nil
+	case tensor.Int32:
+		return Map(X, relu[int32]), nil
+	case tensor.Int64:
+		return Map(X, relu[int64]), nil
+	default:
+		return mapFloat(X, relu[float32], relu[float64])
+	}
 }
 
 func mapFloat(X *tensor.Tensor, f32 func(float32) float32, f64 func(float64) float64) (*tensor.Tensor, error) {
@@ -102,7 +113,7 @@ func isFloat32[T FloatType]() bool {
 	return unsafe.Sizeof(zero) == 4
 }
 
-func relu[T FloatType](x T) T {
+func relu[T tensor.Numeric](x T) T {
 	if x < 0 {
 		return 0
 	}
