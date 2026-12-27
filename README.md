@@ -17,7 +17,13 @@ one as well. Feel free to contribute by implementing operators!
 ### Installation & setup
 
 First, [install Go on your machine](https://golang.org/doc/install).
-Then, clone the repository:
+To use GONNX in your own module:
+
+```sh
+go get github.com/advancedclimatesystems/gonnx/v2
+```
+
+To work on GONNX itself, clone the repository:
 
 ```sh
 git clone https://github.com/AdvancedClimateSystems/gonnx.git
@@ -64,6 +70,24 @@ func main() {
     log.Println(output)
 }
 ```
+
+### Migrating from v1
+Version 2 replaces `gorgonia.org/tensor` with its own `tensor` package and requires Go 1.27.
+
+| v1 | v2 |
+| --- | --- |
+| `github.com/advancedclimatesystems/gonnx` | `github.com/advancedclimatesystems/gonnx/v2` |
+| `gorgonia.org/tensor` | `github.com/advancedclimatesystems/gonnx/v2/tensor` |
+| `tensor.New(tensor.WithShape(2, 3), tensor.WithBacking(data))` | `tensor.New(data, 2, 3)` |
+| `map[string]tensor.Tensor` | `map[string]*tensor.Tensor` |
+| `err := t.Reshape(3, 2)` changes `t` | `reshaped, err := t.Reshape(3, 2)` returns a new tensor that shares its data with `t` |
+| `t.Data()` returns a single value for a scalar | `t.Data()` always returns a slice |
+
+- The `ops` packages and the array helpers of the `onnx` package are no longer public.
+  `ErrUnsupportedOperator` and `ErrUnsupportedOpsetVersion` are available from the `gonnx` package.
+- Unknown operators and invalid attributes are reported when the model is loaded instead of by `Run`.
+- One binary can contain both v1 and v2, so dependencies can migrate one at a time. Their types are
+  not interchangeable. Use at least v1.1.0: the dependencies of v1.0.0 panic at startup on Go 1.27.
 
 ### Tests
 Most of the code should be tested. 
