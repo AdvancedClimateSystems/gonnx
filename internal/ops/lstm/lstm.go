@@ -31,6 +31,7 @@ type LSTM struct {
 	activations     []string
 	direction       ops.SequenceProcessDirection
 	hiddenSize      int
+	layout          int
 	inputForget     bool
 
 	outputs []string
@@ -80,6 +81,13 @@ func (l *LSTM) Init(n *onnx.NodeProto) error {
 			}
 		case ops.HiddenSizeAttr:
 			l.hiddenSize = int(attr.GetI())
+		case ops.LayoutAttr:
+			layout, err := ops.ParseRecurrentLayout(attr, l)
+			if err != nil {
+				return err
+			}
+
+			l.layout = layout
 		case "input_forget":
 			l.inputForget = attr.GetI() == 1
 		default:
@@ -98,7 +106,14 @@ func (l *LSTM) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
 		return nil, ops.ErrUnsupportedInput("sequence_lens", l.BaseOperator)
 	}
 
-	X, W, R, B, initialH, initialC, P := inputs[0], inputs[1], inputs[2], inputs[3], inputs[5], inputs[6], inputs[7]
+	W, R, B, P := inputs[1], inputs[2], inputs[3], inputs[7]
+
+	X, states, err := ops.RecurrentInputsToTimeMajor(l.layout, inputs[0], inputs[5], inputs[6])
+	if err != nil {
+		return nil, err
+	}
+
+	initialH, initialC := states[0], states[1]
 
 	dims, err := ops.ValidateRecurrentInputs(X, W, R, B, initialH, nGates, l.hiddenSize)
 	if err != nil {
@@ -129,7 +144,7 @@ func (l *LSTM) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
 	}
 
 	// Outputs are positional; a node lists only the outputs it uses.
-	return outputs[:min(len(l.outputs), len(outputs))], nil
+	return ops.RecurrentOutputsToLayout(l.layout, outputs[:min(len(l.outputs), len(outputs))])
 }
 
 // nGates is the number of gates of an LSTM: input (i), output (o), forget (f) and cell

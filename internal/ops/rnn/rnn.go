@@ -29,6 +29,7 @@ type RNN struct {
 	activations     []string
 	direction       ops.SequenceProcessDirection
 	hiddenSize      int
+	layout          int
 
 	inputWeights     *ops.PreparedWeights
 	recurrentWeights *ops.PreparedWeights
@@ -73,6 +74,13 @@ func (r *RNN) Init(n *onnx.NodeProto) error {
 			}
 		case ops.HiddenSizeAttr:
 			r.hiddenSize = int(attr.GetI())
+		case ops.LayoutAttr:
+			layout, err := ops.ParseRecurrentLayout(attr, r)
+			if err != nil {
+				return err
+			}
+
+			r.layout = layout
 		default:
 			return ops.ErrInvalidAttribute(attr.GetName(), r)
 		}
@@ -87,21 +95,36 @@ func (r *RNN) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
 		return nil, ops.ErrUnsupportedInput("sequence lens", r.BaseOperator)
 	}
 
-	X, W, R, B, initialH := inputs[0], inputs[1], inputs[2], inputs[3], inputs[5]
+	W, R, B := inputs[1], inputs[2], inputs[3]
+
+	X, states, err := ops.RecurrentInputsToTimeMajor(r.layout, inputs[0], inputs[5])
+	if err != nil {
+		return nil, err
+	}
+
+	initialH := states[0]
 
 	dims, err := ops.ValidateRecurrentInputs(X, W, R, B, initialH, 1, r.hiddenSize)
 	if err != nil {
 		return nil, err
 	}
 
+	var outputs []*tensor.Tensor
+
 	switch X.DataType() {
 	case tensor.Float32:
-		return rnn[float32](r, dims, X, W, R, B, initialH)
+		outputs, err = rnn[float32](r, dims, X, W, R, B, initialH)
 	case tensor.Float64:
-		return rnn[float64](r, dims, X, W, R, B, initialH)
+		outputs, err = rnn[float64](r, dims, X, W, R, B, initialH)
 	default:
 		return nil, ops.ErrInvalidInputType(0, X.DataType().String(), r.BaseOperator)
 	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return ops.RecurrentOutputsToLayout(r.layout, outputs)
 }
 
 // rnn computes all timesteps of the RNN. The input projections X·Wᵀ of every timestep

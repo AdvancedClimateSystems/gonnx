@@ -3,6 +3,7 @@ package ops
 import (
 	"fmt"
 
+	"github.com/advancedclimatesystems/gonnx/v2/onnx"
 	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
@@ -25,7 +26,95 @@ const (
 	ClipAttr            = "clip"
 	DirectionAttr       = "direction"
 	HiddenSizeAttr      = "hidden_size"
+	LayoutAttr          = "layout"
 )
+
+// The layouts of the inputs and outputs of a recurrent operator, as set by the 'layout'
+// attribute that exists since opset 14.
+const (
+	// TimeMajorLayout is the default layout: X is [seq_length, batch_size, input_size],
+	// Y is [seq_length, num_directions, batch_size, hidden_size] and the states are
+	// [num_directions, batch_size, hidden_size].
+	TimeMajorLayout = 0
+	// BatchMajorLayout puts the batch first: X is [batch_size, seq_length, input_size],
+	// Y is [batch_size, seq_length, num_directions, hidden_size] and the states are
+	// [batch_size, num_directions, hidden_size].
+	BatchMajorLayout = 1
+
+	// minLayoutVersion is the first opset version with the 'layout' attribute.
+	minLayoutVersion = 14
+
+	// The ranks of input X (and of the states) and of output Y of a recurrent operator.
+	recurrentInputRank  = 3
+	recurrentOutputRank = 4
+)
+
+// ParseRecurrentLayout reads the 'layout' attribute of a recurrent operator.
+func ParseRecurrentLayout(attr *onnx.AttributeProto, operator Operator) (int, error) {
+	if operator.Version() < minLayoutVersion {
+		return 0, ErrInvalidAttribute(attr.GetName(), operator)
+	}
+
+	layout := int(attr.GetI())
+	if layout != TimeMajorLayout && layout != BatchMajorLayout {
+		return 0, ErrUnsupportedAttribute(attr.GetName(), operator)
+	}
+
+	return layout, nil
+}
+
+// RecurrentInputsToTimeMajor converts input X and the initial states of a recurrent
+// operator from the given layout to the time major layout. States that are nil stay nil.
+// Tensors with an unexpected rank are returned as they are, so that
+// ValidateRecurrentInputs reports them.
+func RecurrentInputsToTimeMajor(layout int, X *tensor.Tensor, states ...*tensor.Tensor) (*tensor.Tensor, []*tensor.Tensor, error) {
+	if layout != BatchMajorLayout {
+		return X, states, nil
+	}
+
+	swapped := make([]*tensor.Tensor, 0, len(states)+1)
+
+	for _, t := range append([]*tensor.Tensor{X}, states...) {
+		if t != nil && t.Rank() == recurrentInputRank {
+			var err error
+
+			t, err = Transpose(t, 1, 0, 2)
+			if err != nil {
+				return nil, nil, err
+			}
+		}
+
+		swapped = append(swapped, t)
+	}
+
+	return swapped[0], swapped[1:], nil
+}
+
+// RecurrentOutputsToLayout converts the outputs of a recurrent operator, output Y followed
+// by the final states, from the time major layout to the given layout.
+func RecurrentOutputsToLayout(layout int, outputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
+	if layout != BatchMajorLayout {
+		return outputs, nil
+	}
+
+	converted := make([]*tensor.Tensor, len(outputs))
+
+	for i, output := range outputs {
+		var err error
+
+		if output.Rank() == recurrentOutputRank {
+			converted[i], err = Transpose(output, 2, 0, 1, 3)
+		} else {
+			converted[i], err = Transpose(output, 1, 0, 2)
+		}
+
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return converted, nil
+}
 
 // RecurrentDims are the dimensions of the input of a recurrent operator.
 type RecurrentDims struct {
