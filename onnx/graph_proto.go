@@ -11,7 +11,7 @@ import (
 	"io"
 	"math"
 
-	"gorgonia.org/tensor"
+	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
 // InputNames returns the input names for a GraphProto.
@@ -40,9 +40,9 @@ func (g *GraphProto) ParamNames() []string {
 }
 
 // Params returns the parameters of the graph proto as a map of tensors.
-func (g *GraphProto) Params() (map[string]tensor.Tensor, error) {
+func (g *GraphProto) Params() (map[string]*tensor.Tensor, error) {
 	initializers := g.GetInitializer()
-	res := make(map[string]tensor.Tensor, len(initializers))
+	res := make(map[string]*tensor.Tensor, len(initializers))
 
 	for _, i := range initializers {
 		t, err := TensorFromProto(i)
@@ -155,62 +155,69 @@ func getNamesFromTensorProto(protos []*TensorProto) []string {
 	return res
 }
 
-// TensorFromProto returns a tensor.Tensor from an onnx.TensorProto.
-func TensorFromProto(tp *TensorProto) (tensor.Tensor, error) {
-	var (
-		values interface{}
-		err    error
-	)
-
+// TensorFromProto returns a *tensor.Tensor from an onnx.TensorProto.
+func TensorFromProto(tp *TensorProto) (*tensor.Tensor, error) {
+	dims := getDims(tp)
 	typeMap := TensorProto_DataType_value
 
 	switch tp.DataType {
 	case typeMap["FLOAT"]:
-		values, err = getFloatData(tp)
+		return newTensor(getFloatData(tp))(dims)
 	case typeMap["UINT8"]:
-		values, err = getUint8Data(tp)
+		return newTensor(getUint8Data(tp))(dims)
 	case typeMap["INT8"]:
-		values, err = getInt8Data(tp)
+		return newTensor(getInt8Data(tp))(dims)
 	case typeMap["UINT16"]:
-		values, err = getUint16Data(tp)
+		return newTensor(getUint16Data(tp))(dims)
 	case typeMap["INT16"]:
-		values, err = getInt16Data(tp)
+		return newTensor(getInt16Data(tp))(dims)
 	case typeMap["UINT32"]:
-		values, err = getUint32Data(tp)
+		return newTensor(getUint32Data(tp))(dims)
 	case typeMap["INT32"]:
-		values, err = getInt32Data(tp)
+		return newTensor(getInt32Data(tp))(dims)
 	case typeMap["UINT64"]:
-		values, err = getUint64Data(tp)
+		return newTensor(getUint64Data(tp))(dims)
 	case typeMap["INT64"]:
-		values, err = getInt64Data(tp)
+		return newTensor(getInt64Data(tp))(dims)
 	case typeMap["DOUBLE"]:
-		values, err = getDoubleData(tp)
+		return newTensor(getDoubleData(tp))(dims)
 	case typeMap["BOOL"]:
-		values = getBoolData(tp)
+		return newTensor(getBoolData(tp), nil)(dims)
+	}
+
+	// At this moment the datatype is either UNDEFINED or some datatype we currently
+	// do not support.
+	switch {
+	case len(tp.FloatData) > 0:
+		return newTensor(getFloatData(tp))(dims)
+	case len(tp.Int32Data) > 0:
+		return newTensor(getInt32Data(tp))(dims)
+	case len(tp.Int64Data) > 0:
+		return newTensor(getInt64Data(tp))(dims)
+	case len(tp.DoubleData) > 0:
+		return newTensor(getDoubleData(tp))(dims)
+	case len(tp.Uint64Data) > 0:
+		return newTensor(getUint64Data(tp))(dims)
 	default:
-		// At this moment the datatype is either UNDEFINED or some datatype we currently
-		// do not support.
-		switch {
-		case len(tp.FloatData) > 0:
-			values, err = getFloatData(tp)
-		case len(tp.Int32Data) > 0:
-			values, err = getInt32Data(tp)
-		case len(tp.Int64Data) > 0:
-			values, err = getInt64Data(tp)
-		case len(tp.DoubleData) > 0:
-			values, err = getDoubleData(tp)
-		case len(tp.Uint64Data) > 0:
-			values, err = getUint64Data(tp)
-		default:
-			return nil, ErrInvalidType
+		return nil, ErrInvalidType
+	}
+}
+
+// newTensor returns a constructor for a tensor holding data, so that the (data, error)
+// result of a getter can be passed directly. The constructor rejects data that does not
+// fit the dimensions, as a malformed model file can contain such tensors.
+func newTensor[T tensor.Element](data []T, err error) func(dims []int) (*tensor.Tensor, error) {
+	return func(dims []int) (*tensor.Tensor, error) {
+		if err != nil {
+			return nil, err
 		}
-	}
 
-	if err != nil {
-		return nil, err
-	}
+		if len(data) != tensor.Shape(dims).Size() {
+			return nil, fmt.Errorf("%w: %d elements for shape %v", tensor.ErrShapeMismatch, len(data), dims)
+		}
 
-	return tensor.New(tensor.WithShape(getDims(tp)...), tensor.WithBacking(values)), nil
+		return tensor.New(data, dims...), nil
+	}
 }
 
 func getFloatData(tp *TensorProto) ([]float32, error) {
@@ -218,47 +225,47 @@ func getFloatData(tp *TensorProto) ([]float32, error) {
 		return tp.GetFloatData(), nil
 	}
 
-	return ReadFloat32ArrayFromBytes(tp.RawData)
+	return readFloat32ArrayFromBytes(tp.RawData)
 }
 
 func getInt8Data(tp *TensorProto) ([]int8, error) {
 	if len(tp.Int32Data) > 0 {
-		return Int32ArrayToInt8Array(tp.GetInt32Data()), nil
+		return int32ArrayToInt8Array(tp.GetInt32Data()), nil
 	}
 
-	return ReadInt8ArrayFromBytes(tp.RawData)
+	return readInt8ArrayFromBytes(tp.RawData)
 }
 
 func getUint8Data(tp *TensorProto) ([]uint8, error) {
 	if len(tp.Int32Data) > 0 {
-		return Int32ArrayToUint8Array(tp.GetInt32Data()), nil
+		return int32ArrayToUint8Array(tp.GetInt32Data()), nil
 	}
 
-	return ReadUint8ArrayFromBytes(tp.RawData)
+	return readUint8ArrayFromBytes(tp.RawData)
 }
 
 func getUint16Data(tp *TensorProto) ([]uint16, error) {
 	if len(tp.Int32Data) > 0 {
-		return Int32ArrayToUint16Array(tp.GetInt32Data()), nil
+		return int32ArrayToUint16Array(tp.GetInt32Data()), nil
 	}
 
-	return ReadUint16ArrayFromBytes(tp.RawData)
+	return readUint16ArrayFromBytes(tp.RawData)
 }
 
 func getInt16Data(tp *TensorProto) ([]int16, error) {
 	if len(tp.Int32Data) > 0 {
-		return Int32ArrayToInt16Array(tp.GetInt32Data()), nil
+		return int32ArrayToInt16Array(tp.GetInt32Data()), nil
 	}
 
-	return ReadInt16ArrayFromBytes(tp.RawData)
+	return readInt16ArrayFromBytes(tp.RawData)
 }
 
 func getUint32Data(tp *TensorProto) ([]uint32, error) {
 	if len(tp.Uint64Data) > 0 {
-		return Uint64ArrayToUint32Array(tp.GetUint64Data()), nil
+		return uint64ArrayToUint32Array(tp.GetUint64Data()), nil
 	}
 
-	return ReadUint32ArrayFromBytes(tp.RawData)
+	return readUint32ArrayFromBytes(tp.RawData)
 }
 
 func getInt32Data(tp *TensorProto) ([]int32, error) {
@@ -266,7 +273,7 @@ func getInt32Data(tp *TensorProto) ([]int32, error) {
 		return tp.GetInt32Data(), nil
 	}
 
-	return ReadInt32ArrayFromBytes(tp.RawData)
+	return readInt32ArrayFromBytes(tp.RawData)
 }
 
 func getUint64Data(tp *TensorProto) ([]uint64, error) {
@@ -274,7 +281,7 @@ func getUint64Data(tp *TensorProto) ([]uint64, error) {
 		return tp.GetUint64Data(), nil
 	}
 
-	return ReadUint64ArrayFromBytes(tp.RawData)
+	return readUint64ArrayFromBytes(tp.RawData)
 }
 
 func getInt64Data(tp *TensorProto) ([]int64, error) {
@@ -282,7 +289,7 @@ func getInt64Data(tp *TensorProto) ([]int64, error) {
 		return tp.GetInt64Data(), nil
 	}
 
-	return ReadInt64ArrayFromBytes(tp.RawData)
+	return readInt64ArrayFromBytes(tp.RawData)
 }
 
 func getDoubleData(tp *TensorProto) ([]float64, error) {
@@ -290,15 +297,15 @@ func getDoubleData(tp *TensorProto) ([]float64, error) {
 		return tp.GetDoubleData(), nil
 	}
 
-	return ReadFloat64ArrayFromBytes(tp.RawData)
+	return readFloat64ArrayFromBytes(tp.RawData)
 }
 
 func getBoolData(tp *TensorProto) []bool {
 	if len(tp.Int32Data) > 0 {
-		return Int32ArrayToBoolArray(tp.GetInt32Data())
+		return int32ArrayToBoolArray(tp.GetInt32Data())
 	}
 
-	return ReadBoolArrayFromBytes(tp.RawData)
+	return readBoolArrayFromBytes(tp.RawData)
 }
 
 const (
@@ -315,8 +322,8 @@ const (
 	float64Size int = 8
 )
 
-// ReadFloat32ArrayFromBytes reads data and parses it to an array of float32.
-func ReadFloat32ArrayFromBytes(data []byte) ([]float32, error) {
+// readFloat32ArrayFromBytes reads data and parses it to an array of float32.
+func readFloat32ArrayFromBytes(data []byte) ([]float32, error) {
 	buffer := bytes.NewReader(data)
 	element := make([]byte, float32Size)
 
@@ -344,8 +351,8 @@ func ReadFloat32ArrayFromBytes(data []byte) ([]float32, error) {
 	return values, nil
 }
 
-// ReadFloat64ArrayFromBytes reads data and parses it to an array of float64.
-func ReadFloat64ArrayFromBytes(data []byte) ([]float64, error) {
+// readFloat64ArrayFromBytes reads data and parses it to an array of float64.
+func readFloat64ArrayFromBytes(data []byte) ([]float64, error) {
 	buffer := bytes.NewReader(data)
 	element := make([]byte, float64Size)
 
@@ -373,10 +380,10 @@ func ReadFloat64ArrayFromBytes(data []byte) ([]float64, error) {
 	return values, nil
 }
 
-// ReadBoolArrayFromBytes reads data and parses it to an array of bool.
+// readBoolArrayFromBytes reads data and parses it to an array of bool.
 // The data is parsed to a bool by comparing the value to 0. If it is
 // greater than 0, the bool is considered to be true.
-func ReadBoolArrayFromBytes(data []byte) []bool {
+func readBoolArrayFromBytes(data []byte) []bool {
 	values := make([]bool, len(data))
 	for i, b := range data {
 		values[i] = b > 0
@@ -385,8 +392,8 @@ func ReadBoolArrayFromBytes(data []byte) []bool {
 	return values
 }
 
-// ReadUint8ArrayFromBytes reads data and parses it to an array of uint8.
-func ReadUint8ArrayFromBytes(data []byte) ([]uint8, error) {
+// readUint8ArrayFromBytes reads data and parses it to an array of uint8.
+func readUint8ArrayFromBytes(data []byte) ([]uint8, error) {
 	buffer := bytes.NewReader(data)
 	element := make([]byte, uint8Size)
 
@@ -413,8 +420,8 @@ func ReadUint8ArrayFromBytes(data []byte) ([]uint8, error) {
 	return values, nil
 }
 
-// ReadInt8ArrayFromBytes reads data and parses it to an array of int8.
-func ReadInt8ArrayFromBytes(data []byte) ([]int8, error) {
+// readInt8ArrayFromBytes reads data and parses it to an array of int8.
+func readInt8ArrayFromBytes(data []byte) ([]int8, error) {
 	buffer := bytes.NewReader(data)
 	element := make([]byte, int8Size)
 
@@ -441,8 +448,8 @@ func ReadInt8ArrayFromBytes(data []byte) ([]int8, error) {
 	return values, nil
 }
 
-// ReadUint16ArrayFromBytes reads data and parses it to an array of uint16.
-func ReadUint16ArrayFromBytes(data []byte) ([]uint16, error) {
+// readUint16ArrayFromBytes reads data and parses it to an array of uint16.
+func readUint16ArrayFromBytes(data []byte) ([]uint16, error) {
 	buffer := bytes.NewReader(data)
 	element := make([]byte, uint16Size)
 
@@ -469,8 +476,8 @@ func ReadUint16ArrayFromBytes(data []byte) ([]uint16, error) {
 	return values, nil
 }
 
-// ReadInt16ArrayFromBytes reads data and parses it to an array of int16.
-func ReadInt16ArrayFromBytes(data []byte) ([]int16, error) {
+// readInt16ArrayFromBytes reads data and parses it to an array of int16.
+func readInt16ArrayFromBytes(data []byte) ([]int16, error) {
 	buffer := bytes.NewReader(data)
 	element := make([]byte, uint16Size)
 
@@ -497,8 +504,8 @@ func ReadInt16ArrayFromBytes(data []byte) ([]int16, error) {
 	return values, nil
 }
 
-// ReadUint32ArrayFromBytes reads data and parses it to an array of uint32.
-func ReadUint32ArrayFromBytes(data []byte) ([]uint32, error) {
+// readUint32ArrayFromBytes reads data and parses it to an array of uint32.
+func readUint32ArrayFromBytes(data []byte) ([]uint32, error) {
 	buffer := bytes.NewReader(data)
 	element := make([]byte, int32Size)
 
@@ -525,8 +532,8 @@ func ReadUint32ArrayFromBytes(data []byte) ([]uint32, error) {
 	return values, nil
 }
 
-// ReadInt32ArrayFromBytes reads data and parses it to an array of int32.
-func ReadInt32ArrayFromBytes(data []byte) ([]int32, error) {
+// readInt32ArrayFromBytes reads data and parses it to an array of int32.
+func readInt32ArrayFromBytes(data []byte) ([]int32, error) {
 	buffer := bytes.NewReader(data)
 	element := make([]byte, int32Size)
 
@@ -553,8 +560,8 @@ func ReadInt32ArrayFromBytes(data []byte) ([]int32, error) {
 	return values, nil
 }
 
-// ReadUint64ArrayFromBytes reads data and parses it to an array of uint64.
-func ReadUint64ArrayFromBytes(data []byte) ([]uint64, error) {
+// readUint64ArrayFromBytes reads data and parses it to an array of uint64.
+func readUint64ArrayFromBytes(data []byte) ([]uint64, error) {
 	buffer := bytes.NewReader(data)
 	element := make([]byte, int64Size)
 
@@ -571,7 +578,7 @@ func ReadUint64ArrayFromBytes(data []byte) ([]uint64, error) {
 			break
 		}
 
-		values = append(values, uint64(binary.LittleEndian.Uint32(element)))
+		values = append(values, binary.LittleEndian.Uint64(element))
 	}
 
 	if err != io.EOF {
@@ -581,8 +588,8 @@ func ReadUint64ArrayFromBytes(data []byte) ([]uint64, error) {
 	return values, nil
 }
 
-// ReadInt64ArrayFromBytes reads data and parses it to an array of float32.
-func ReadInt64ArrayFromBytes(data []byte) ([]int64, error) {
+// readInt64ArrayFromBytes reads data and parses it to an array of float32.
+func readInt64ArrayFromBytes(data []byte) ([]int64, error) {
 	buffer := bytes.NewReader(data)
 	element := make([]byte, int64Size)
 
@@ -609,9 +616,9 @@ func ReadInt64ArrayFromBytes(data []byte) ([]int64, error) {
 	return values, nil
 }
 
-// Int32ArrayToBoolArray converts an int32 array to a bool array.
+// int32ArrayToBoolArray converts an int32 array to a bool array.
 // When the value is equal to 1 the boolean is considered to be true.
-func Int32ArrayToBoolArray(arr []int32) []bool {
+func int32ArrayToBoolArray(arr []int32) []bool {
 	newArr := make([]bool, len(arr))
 	for i, value := range arr {
 		newArr[i] = value == 1
@@ -620,8 +627,8 @@ func Int32ArrayToBoolArray(arr []int32) []bool {
 	return newArr
 }
 
-// Int32ArrayToInt8Array converts an int32 array to an int8 array.
-func Int32ArrayToInt8Array(arr []int32) []int8 {
+// int32ArrayToInt8Array converts an int32 array to an int8 array.
+func int32ArrayToInt8Array(arr []int32) []int8 {
 	newArr := make([]int8, len(arr))
 	for i, value := range arr {
 		newArr[i] = int8(value)
@@ -630,8 +637,8 @@ func Int32ArrayToInt8Array(arr []int32) []int8 {
 	return newArr
 }
 
-// Int32ArrayToUint8Array converts an int32 array to a uint8 array.
-func Int32ArrayToUint8Array(arr []int32) []uint8 {
+// int32ArrayToUint8Array converts an int32 array to a uint8 array.
+func int32ArrayToUint8Array(arr []int32) []uint8 {
 	newArr := make([]uint8, len(arr))
 	for i, value := range arr {
 		newArr[i] = uint8(value)
@@ -640,8 +647,8 @@ func Int32ArrayToUint8Array(arr []int32) []uint8 {
 	return newArr
 }
 
-// Int32ArrayToInt16Array converts an int32 array to a int16 array.
-func Int32ArrayToInt16Array(arr []int32) []int16 {
+// int32ArrayToInt16Array converts an int32 array to a int16 array.
+func int32ArrayToInt16Array(arr []int32) []int16 {
 	newArr := make([]int16, len(arr))
 	for i, value := range arr {
 		newArr[i] = int16(value)
@@ -650,8 +657,8 @@ func Int32ArrayToInt16Array(arr []int32) []int16 {
 	return newArr
 }
 
-// Int32ArrayToUint16Array converts an int32 array to a uint16 array.
-func Int32ArrayToUint16Array(arr []int32) []uint16 {
+// int32ArrayToUint16Array converts an int32 array to a uint16 array.
+func int32ArrayToUint16Array(arr []int32) []uint16 {
 	newArr := make([]uint16, len(arr))
 	for i, value := range arr {
 		newArr[i] = uint16(value)
@@ -660,8 +667,8 @@ func Int32ArrayToUint16Array(arr []int32) []uint16 {
 	return newArr
 }
 
-// Uint64ArrayToUint32Array converts an uint64 array to a uint32 array.
-func Uint64ArrayToUint32Array(arr []uint64) []uint32 {
+// uint64ArrayToUint32Array converts an uint64 array to a uint32 array.
+func uint64ArrayToUint32Array(arr []uint64) []uint32 {
 	newArr := make([]uint32, len(arr))
 	for i, value := range arr {
 		newArr[i] = uint32(value)

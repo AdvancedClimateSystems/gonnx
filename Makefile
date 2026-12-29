@@ -1,4 +1,4 @@
-.PHONY: build test
+.PHONY: build test proto
 
 VERSION=$(shell git describe --always --tags --dirty)
 LDFLAGS=-ldflags "-s -w -X main.Version=${VERSION}"
@@ -21,6 +21,7 @@ help:
 	$(call echotask,"lint","Runs the GOLANGCI linter.")
 	$(call echotask,"test","Runs the Go tests.")
 	$(call echotask,"test_data","Downloads data for the ONNX test suite.")
+	$(call echotask,"proto","Generates the Go code for the ONNX protobuf file.")
 	$(call echotask,"install","Install project dependencies.")
 	$(call echotask,"install_lint","Install the Go linter.")
 	$(call echotask,"install_gotestsum","Install the Go test runner.")
@@ -48,6 +49,9 @@ test_data:  ## Creates test data from the ONNX test module.
 	cp -r temp_onnx/onnx/backend/test/data/node/* ./test_data
 	rm -Rf temp_onnx
 
+proto: ## Generate the Go code for onnx.proto3, registered under a versioned path.
+	protoc -I gonnx/v2=onnx --go_out=. --go_opt=module=github.com/advancedclimatesystems/gonnx/v2 gonnx/v2/onnx.proto3
+
 test_html: ## Run tests showing coverage in the browser.
 	@$(MAKE) test
 	@ go tool cover -html=.coverage.out
@@ -56,9 +60,11 @@ install: ## Install project with its depedencies.
 	go get ./...
 	@go mod download
 
-install_lint: ## Install the linter.
-	curl -sfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh \
-		| sh -s -- -b $(shell go env GOPATH)/bin v1.61.0
+install_lint: ## Install the linter, built with the installed Go so it supports its version.
+	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+
+install_protoc_gen_go: ## Install the protobuf code generator, at the version of the protobuf dependency.
+	go install google.golang.org/protobuf/cmd/protoc-gen-go@$(shell go list -m -f '{{.Version}}' google.golang.org/protobuf)
 
 install_gotestsum: ## Install a tool for prettier test output.
 	curl -sfL https://github.com/gotestyourself/gotestsum/releases/download/v1.9.0/gotestsum_1.9.0_linux_amd64.tar.gz \
