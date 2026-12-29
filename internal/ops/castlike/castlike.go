@@ -13,6 +13,9 @@ var castLikeTypeConstraints = [][]tensor.DataType{
 	{tensor.Bool, tensor.Int16, tensor.Uint16, tensor.Int32, tensor.Uint32, tensor.Int64, tensor.Uint64, tensor.Float32, tensor.Float64},
 }
 
+// minSaturateVersion is the first opset version with the 'saturate' attribute.
+const minSaturateVersion = 19
+
 // CastLike represents the ONNX castlike operator.
 type CastLike struct {
 	ops.BaseOperator
@@ -34,7 +37,11 @@ func newCastLike(version int, typeConstraints [][]tensor.DataType) ops.Operator 
 // Init initializes the castlike operator.
 func (c *CastLike) Init(n *onnx.NodeProto) error {
 	for _, attr := range n.GetAttribute() {
-		return ops.ErrInvalidAttribute(attr.GetName(), c)
+		// 'saturate' only applies to casts to the float8 types, which are not supported,
+		// so its value does not change anything.
+		if attr.GetName() != "saturate" || c.Version() < minSaturateVersion {
+			return ops.ErrInvalidAttribute(attr.GetName(), c)
+		}
 	}
 
 	return nil

@@ -19,8 +19,8 @@ func TestReduceMeanInit(t *testing.T) {
 	})
 
 	assert.Nil(t, err)
-	assert.Equal(t, []int{1, 3}, r.axes)
-	assert.Equal(t, false, r.keepDims)
+	assert.Equal(t, []int{1, 3}, r.attributes.Axes)
+	assert.Equal(t, false, r.attributes.KeepDims)
 }
 
 func TestReduceMean(t *testing.T) {

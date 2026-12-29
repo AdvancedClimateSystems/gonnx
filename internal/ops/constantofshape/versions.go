@@ -5,7 +5,8 @@ import (
 )
 
 var constantOfShapeVersions = ops.OperatorVersions{
-	9: ops.NewOperatorConstructor(newConstantOfShape, 9, constantOfShapeTypeConstraints),
+	9:  ops.NewOperatorConstructor(newConstantOfShape, 9, constantOfShapeTypeConstraints),
+	20: ops.NewOperatorConstructor(newConstantOfShape, 20, constantOfShapeTypeConstraints),
 }
 
 func GetVersions() ops.OperatorVersions {

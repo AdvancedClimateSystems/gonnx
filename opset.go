@@ -70,7 +70,7 @@ import (
 
 const (
 	MinSupportedOpset = 7
-	MaxSupportedOpset = 15
+	MaxSupportedOpset = 20
 )
 
 // opset is a set of operators matching a certain opset version.

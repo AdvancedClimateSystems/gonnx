@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/advancedclimatesystems/gonnx/v2/onnx"
 	"github.com/advancedclimatesystems/gonnx/v2/tensor"
 )
 
@@ -17,6 +18,98 @@ const (
 	ReduceMax
 	ReduceMin
 )
+
+// ReduceAxesInputVersion is the opset version since which the reduce operators take
+// their axes as an optional input instead of as an attribute, and have the
+// 'noop_with_empty_axes' attribute.
+const ReduceAxesInputVersion = 18
+
+// The attributes of the reduce operators.
+const (
+	ReduceAxesAttr              = "axes"
+	ReduceKeepDimsAttr          = "keepdims"
+	ReduceNoopWithEmptyAxesAttr = "noop_with_empty_axes"
+)
+
+// ReduceAttributes holds the attributes of a reduce operator.
+type ReduceAttributes struct {
+	// Axes holds the 'axes' attribute, which exists before opset 18 only.
+	Axes     []int
+	KeepDims bool
+	// NoopWithEmptyAxes makes a reduction without axes return its input instead of
+	// reducing all axes. It exists since opset 18.
+	NoopWithEmptyAxes bool
+}
+
+// NewReduceAttributes returns the default attributes of a reduce operator.
+func NewReduceAttributes() ReduceAttributes {
+	return ReduceAttributes{Axes: []int{}, KeepDims: true}
+}
+
+// Parse reads the attributes of the node of a reduce operator.
+func (r *ReduceAttributes) Parse(n *onnx.NodeProto, operator Operator) error {
+	axesAsInput := operator.Version() >= ReduceAxesInputVersion
+
+	for _, attr := range n.GetAttribute() {
+		switch {
+		case attr.GetName() == ReduceAxesAttr && !axesAsInput:
+			axes, err := AnyToIntSlice(attr.GetInts())
+			if err != nil {
+				return err
+			}
+
+			r.Axes = axes
+		case attr.GetName() == ReduceKeepDimsAttr:
+			r.KeepDims = attr.GetI() == 1
+		case attr.GetName() == ReduceNoopWithEmptyAxesAttr && axesAsInput:
+			r.NoopWithEmptyAxes = attr.GetI() == 1
+		default:
+			return ErrInvalidAttribute(attr.GetName(), operator)
+		}
+	}
+
+	return nil
+}
+
+// Apply reduces the first input. The axes are those of the 'axes' attribute or, when the
+// operator takes its axes as input, those of the optional second input.
+func (r *ReduceAttributes) Apply(inputs []*tensor.Tensor, reduction Reduction) ([]*tensor.Tensor, error) {
+	axes := r.Axes
+
+	if len(inputs) > 1 {
+		axes = nil
+
+		if inputs[1] != nil {
+			var err error
+
+			axes, err = AnyToIntSlice(inputs[1].Data())
+			if err != nil {
+				return nil, err
+			}
+		}
+
+		if len(axes) == 0 && r.NoopWithEmptyAxes {
+			return []*tensor.Tensor{inputs[0]}, nil
+		}
+	}
+
+	out, err := Reduce(inputs[0], reduction, axes, r.KeepDims)
+	if err != nil {
+		return nil, err
+	}
+
+	return []*tensor.Tensor{out}, nil
+}
+
+// ReduceMaxInputs returns the maximum number of inputs of a reduce operator of the given
+// version: the data, and since opset 18 the optional axes.
+func ReduceMaxInputs(version int) int {
+	if version >= ReduceAxesInputVersion {
+		return 2 //nolint:mnd // The data and the axes.
+	}
+
+	return 1
+}
 
 // Reduce combines the elements of t along the given axes. Without axes all axes are
 // reduced. With keepDims the reduced axes remain as dimensions of size 1.
@@ -42,9 +135,34 @@ func Reduce(t *tensor.Tensor, reduction Reduction, axes []int, keepDims bool) (*
 		return reduce(data, t.Shape(), reduction, axes, keepDims)
 	case []uint64:
 		return reduce(data, t.Shape(), reduction, axes, keepDims)
+	case []bool:
+		return reduceBool(data, t.Shape(), reduction, axes, keepDims)
 	default:
 		return nil, ErrInvalidType(t.DataType())
 	}
+}
+
+// reduceBool reduces booleans, for which the maximum is the logical or and the minimum
+// the logical and. Other reductions are not defined for booleans.
+func reduceBool(data []bool, shape tensor.Shape, reduction Reduction, axes []int, keepDims bool) (*tensor.Tensor, error) {
+	if reduction != ReduceMax && reduction != ReduceMin {
+		return nil, ErrInvalidType(tensor.Bool)
+	}
+
+	numbers := make([]uint8, len(data))
+
+	for i, value := range data {
+		if value {
+			numbers[i] = 1
+		}
+	}
+
+	reduced, err := reduce(numbers, shape, reduction, axes, keepDims)
+	if err != nil {
+		return nil, err
+	}
+
+	return Map(reduced, func(value uint8) bool { return value != 0 }), nil
 }
 
 func reduce[T tensor.Numeric](data []T, shape tensor.Shape, reduction Reduction, axes []int, keepDims bool) (*tensor.Tensor, error) {
@@ -79,12 +197,30 @@ func reduce[T tensor.Numeric](data []T, shape tensor.Shape, reduction Reduction,
 	switch reduction {
 	case ReduceSum, ReduceMean:
 		accumulate(out, outStrides, data, shape, func(a, b T) T { return a + b })
-	case ReduceMax:
+	case ReduceMax, ReduceMin:
+		if count == 0 {
+			// There are no elements to reduce: the result is the identity of the
+			// reduction, as ONNX defines it since opset 20.
+			lowest, highest := limits[T]()
+
+			for i := range out {
+				if reduction == ReduceMax {
+					out[i] = lowest
+				} else {
+					out[i] = highest
+				}
+			}
+
+			break
+		}
+
 		stridedCopy(out, data, keptShape, contiguousStrides(shape), 0)
-		accumulate(out, outStrides, data, shape, func(a, b T) T { return max(a, b) })
-	case ReduceMin:
-		stridedCopy(out, data, keptShape, contiguousStrides(shape), 0)
-		accumulate(out, outStrides, data, shape, func(a, b T) T { return min(a, b) })
+
+		if reduction == ReduceMax {
+			accumulate(out, outStrides, data, shape, func(a, b T) T { return max(a, b) })
+		} else {
+			accumulate(out, outStrides, data, shape, func(a, b T) T { return min(a, b) })
+		}
 	}
 
 	if reduction == ReduceMean {
@@ -106,6 +242,50 @@ func reduce[T tensor.Numeric](data []T, shape tensor.Shape, reduction Reduction,
 	}
 
 	return tensor.New(out, outShape...), nil
+}
+
+// limits returns the lowest and highest value of a numeric type, with the infinities for
+// the floating point types.
+func limits[T tensor.Numeric]() (lowest, highest T) {
+	switch low := any(&lowest).(type) {
+	case *float32:
+		*low = float32(math.Inf(-1))
+	case *float64:
+		*low = math.Inf(-1)
+	case *int8:
+		*low = math.MinInt8
+	case *int16:
+		*low = math.MinInt16
+	case *int32:
+		*low = math.MinInt32
+	case *int64:
+		*low = math.MinInt64
+	}
+
+	switch high := any(&highest).(type) {
+	case *float32:
+		*high = float32(math.Inf(1))
+	case *float64:
+		*high = math.Inf(1)
+	case *int8:
+		*high = math.MaxInt8
+	case *int16:
+		*high = math.MaxInt16
+	case *int32:
+		*high = math.MaxInt32
+	case *int64:
+		*high = math.MaxInt64
+	case *uint8:
+		*high = math.MaxUint8
+	case *uint16:
+		*high = math.MaxUint16
+	case *uint32:
+		*high = math.MaxUint32
+	case *uint64:
+		*high = math.MaxUint64
+	}
+
+	return lowest, highest
 }
 
 // reducedAxes returns for every axis of a tensor with the given rank whether it is in axes.

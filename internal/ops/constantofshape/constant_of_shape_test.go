@@ -157,24 +157,22 @@ func TestNegativeShapeNotAllowed(t *testing.T) {
 
 	assert.Equal(
 		t,
-		"constantofshape v9 invalid tensor found, reason: empty dimensions are not allowed",
+		"constantofshape v9 invalid tensor found, reason: negative dimensions are not allowed",
 		err.Error())
 }
 
-func TestEmptyTensorNotAllowed(t *testing.T) {
-	op := constantOfShapeVersions[9]()
-	_ = op.Init(ops.EmptyNodeProto())
+func TestEmptyTensor(t *testing.T) {
+	for _, version := range []int64{9, 20} {
+		op := constantOfShapeVersions[version]()
+		_ = op.Init(ops.EmptyNodeProto())
 
-	shape := []int64{0}
+		shape := []int64{2, 0, 3}
 
-	input := tensor.New(shape, len(shape))
-	_, err := op.Apply([]*tensor.Tensor{input})
-	assert.NotNil(t, err)
-
-	assert.Equal(
-		t,
-		"constantofshape v9 invalid tensor found, reason: empty dimensions are not allowed",
-		err.Error())
+		res, err := op.Apply([]*tensor.Tensor{tensor.New(shape, len(shape))})
+		assert.Nil(t, err)
+		assert.Equal(t, tensor.Shape{2, 0, 3}, res[0].Shape())
+		assert.Equal(t, 0, res[0].Size())
+	}
 }
 
 func TestScalarShapeInput(t *testing.T) {

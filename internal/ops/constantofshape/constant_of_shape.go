@@ -71,10 +71,9 @@ func (c *ConstantOfShape) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, erro
 		return nil, err
 	}
 
-	// Empty dimensions in a tensor are not supported
 	for i := range shape {
-		if shape[i] <= 0 {
-			return nil, ops.ErrInvalidTensor("empty dimensions are not allowed", c)
+		if shape[i] < 0 {
+			return nil, ops.ErrInvalidTensor("negative dimensions are not allowed", c)
 		}
 	}
 

@@ -23,49 +23,20 @@ import (
 // Another reason is that some tests require an opset version higher than we have currently
 // implemented, or lower, which we also haven't implemented yet.
 var ignoredTests = []string{
-	"test_logsoftmax_axis_1_expanded_ver18",           // Opset18
-	"test_logsoftmax_example_1_expanded_ver18",        // Opset18
-	"test_logsoftmax_negative_axis_expanded_ver18",    // Opset18
-	"test_logsoftmax_large_number_expanded_ver18",     // Opset18
-	"test_logsoftmax_default_axis_expanded_ver18",     // Opset18
-	"test_logsoftmax_axis_0_expanded_ver18",           // Opset18
-	"test_logsoftmax_axis_2_expanded_ver18",           // Opset18
-	"test_reduce_max_empty_set",                       // Opset20
-	"test_reduce_max_do_not_keepdims_random",          // Opset18
-	"test_reduce_max_keepdims_random",                 // Opset18
-	"test_reduce_max_default_axes_keepdims_random",    // Opset18
-	"test_reduce_max_do_not_keepdims_example",         // Opset18
-	"test_reduce_max_default_axes_keepdim_example",    // Opset18
-	"test_reduce_max_negative_axes_keepdims_random",   // Opset18
-	"test_reduce_max_negative_axes_keepdims_example",  // Opset18
-	"test_reduce_max_bool_inputs",                     // Opset20
-	"test_reduce_max_keepdims_example",                // Opset18
-	"test_reduce_min_keepdims_random",                 // Opset18
-	"test_reduce_min_keepdims_example",                // Opset18
-	"test_reduce_min_do_not_keepdims_example",         // Opset18
-	"test_reduce_min_negative_axes_keepdims_example",  // Opset18
-	"test_reduce_min_bool_inputs",                     // Opset18
-	"test_reduce_min_do_not_keepdims_random",          // Opset18
-	"test_reduce_min_default_axes_keepdims_example",   // Opset18
-	"test_reduce_min_empty_set",                       // Opset18
-	"test_reduce_min_default_axes_keepdims_random",    // Opset18
-	"test_reduce_min_negative_axes_keepdims_random",   // Opset18
-	"test_reduce_mean_negative_axes_keepdims_random",  // Opset18
-	"test_reduce_mean_do_not_keepdims_random",         // Opset18
-	"test_reduce_mean_negative_axes_keepdims_example", // Opset18
-	"test_reduce_mean_default_axes_keepdims_random",   // Opset18
-	"test_reduce_mean_keepdims_random",                // Opset18
-	"test_reduce_mean_default_axes_keepdims_example",  // Opset18
-	"test_reduce_mean_do_not_keepdims_example",        // Opset18
-	"test_reduce_mean_keepdims_example",               // Opset18
-	"test_softmax_default_axis_expanded_ver18",        // Opset18
-	"test_softmax_axis_1_expanded_ver18",              // Opset18
-	"test_softmax_negative_axis_expanded_ver18",       // Opset18
-	"test_softmax_example_expanded_ver18",             // Opset18
-	"test_softmax_axis_0_expanded_ver18",              // Opset18
-	"test_softmax_large_number_expanded_ver18",        // Opset18
-	"test_softmax_axis_2_expanded_ver18",              // Opset18
-	"test_reshape_allowzero_reordered",                // Opset14
+	"test_logsoftmax_axis_1_expanded_ver18",        // Unsupported operator Exp
+	"test_logsoftmax_example_1_expanded_ver18",     // Unsupported operator Exp
+	"test_logsoftmax_negative_axis_expanded_ver18", // Unsupported operator Exp
+	"test_logsoftmax_large_number_expanded_ver18",  // Unsupported operator Exp
+	"test_logsoftmax_default_axis_expanded_ver18",  // Unsupported operator Exp
+	"test_logsoftmax_axis_0_expanded_ver18",        // Unsupported operator Exp
+	"test_logsoftmax_axis_2_expanded_ver18",        // Unsupported operator Exp
+	"test_softmax_default_axis_expanded_ver18",     // Unsupported operator Exp
+	"test_softmax_axis_1_expanded_ver18",           // Unsupported operator Exp
+	"test_softmax_negative_axis_expanded_ver18",    // Unsupported operator Exp
+	"test_softmax_example_expanded_ver18",          // Unsupported operator Exp
+	"test_softmax_axis_0_expanded_ver18",           // Unsupported operator Exp
+	"test_softmax_large_number_expanded_ver18",     // Unsupported operator Exp
+	"test_softmax_axis_2_expanded_ver18",           // Unsupported operator Exp
 
 	"test_identity_opt",      // Error in test? Can not read in input tensor. https://github.com/onnx/onnx/issues/6842
 	"test_identity_sequence", // Sequence types are not supported; its input is a SequenceProto, not a TensorProto.
@@ -80,7 +51,7 @@ var ignoredTests = []string{
 	"test_logsoftmax_default_axis_expanded",  // Requires 'Exp' operator.
 	"test_logsoftmax_negative_axis_expanded", // Requires 'Exp' operator.
 	"test_lstm_with_peepholes",               // Sequence lens attribute is not supported yet.
-	"test_relu_expanded_ver18",               // Opset18
+	"test_relu_expanded_ver18",               // Unsupported operator Max
 	"test_softmax_axis_0_expanded",           // Requires 'Exp' operator.
 	"test_softmax_negative_axis_expanded",    // Requires 'Exp' operator.
 	"test_softmax_large_number_expanded",     // Requires 'Exp' operator.
@@ -88,47 +59,39 @@ var ignoredTests = []string{
 	"test_softmax_example_expanded",          // Requires 'Exp' operator.
 	"test_softmax_axis_2_expanded",           // Requires 'Exp' operator.
 	"test_softmax_default_axis_expanded",     // Requires 'Exp' operator.
-	"test_slice_start_out_of_bounds",         // ONNX expects nil output, but we throw an error.
-	"test_slice_end_out_of_bounds",           // ONNX expects nil output, but we throw an error.
-	"test_slice_neg_steps",                   // ONNX expects nil output, but we throw an error.
-	"test_slice_neg",                         // ONNX expects nil output, but we throw an error.
 
-	"test_castlike_BFLOAT16_to_FLOAT",                // Opset21
-	"test_castlike_BFLOAT16_to_FLOAT_expanded",       // Opset21
-	"test_castlike_DOUBLE_to_FLOAT",                  // Opset21
-	"test_castlike_DOUBLE_to_FLOAT16",                // Opset21
-	"test_castlike_DOUBLE_to_FLOAT16_expanded",       // Opset21
-	"test_castlike_DOUBLE_to_FLOAT_expanded",         // Opset21
-	"test_castlike_FLOAT16_to_DOUBLE",                // Opset21
-	"test_castlike_FLOAT16_to_DOUBLE_expanded",       // Opset21
-	"test_castlike_FLOAT16_to_FLOAT",                 // Opset21
-	"test_castlike_FLOAT16_to_FLOAT_expanded",        // Opset21
-	"test_castlike_FLOAT8E4M3FNUZ_to_FLOAT",          // Opset21
-	"test_castlike_FLOAT8E4M3FNUZ_to_FLOAT_expanded", // Opset21
-	"test_castlike_FLOAT8E4M3FN_to_FLOAT",            // Opset21
-	"test_castlike_FLOAT8E4M3FN_to_FLOAT_expanded",   // Opset21
-	"test_castlike_FLOAT8E5M2FNUZ_to_FLOAT",          // Opset21
-	"test_castlike_FLOAT8E5M2FNUZ_to_FLOAT_expanded", // Opset21
-	"test_castlike_FLOAT8E5M2_to_FLOAT",              // Opset21
-	"test_castlike_FLOAT8E5M2_to_FLOAT_expanded",     // Opset21
-	"test_castlike_FLOAT_to_BFLOAT16",                // Opset21
-	"test_castlike_FLOAT_to_BFLOAT16_expanded",       // Opset21
-	"test_castlike_FLOAT_to_DOUBLE",                  // Opset21
-	"test_castlike_FLOAT_to_DOUBLE_expanded",         // Opset21
-	"test_castlike_FLOAT_to_FLOAT16",                 // Opset21
-	"test_castlike_FLOAT_to_FLOAT16_expanded",        // Opset21
-	"test_castlike_FLOAT_to_FLOAT8E4M3FN",            // Opset21
-	"test_castlike_FLOAT_to_FLOAT8E4M3FNUZ",          // Opset21
-	"test_castlike_FLOAT_to_FLOAT8E4M3FNUZ_expanded", // Opset21
-	"test_castlike_FLOAT_to_FLOAT8E4M3FN_expanded",   // Opset21
-	"test_castlike_FLOAT_to_FLOAT8E5M2",              // Opset21
-	"test_castlike_FLOAT_to_FLOAT8E5M2FNUZ",          // Opset21
-	"test_castlike_FLOAT_to_FLOAT8E5M2FNUZ_expanded", // Opset21
-	"test_castlike_FLOAT_to_FLOAT8E5M2_expanded",     // Opset21
-	"test_castlike_FLOAT_to_STRING",                  // Opset21
-	"test_castlike_FLOAT_to_STRING_expanded",         // Opset21
-	"test_castlike_STRING_to_FLOAT",                  // Opset21
-	"test_castlike_STRING_to_FLOAT_expanded",         // Opset21
+	"test_castlike_BFLOAT16_to_FLOAT",                // Unsupported datatype BFLOAT16.
+	"test_castlike_BFLOAT16_to_FLOAT_expanded",       // Unsupported datatype BFLOAT16.
+	"test_castlike_DOUBLE_to_FLOAT16",                // Unsupported datatype FLOAT16.
+	"test_castlike_DOUBLE_to_FLOAT16_expanded",       // Unsupported datatype FLOAT16.
+	"test_castlike_FLOAT16_to_DOUBLE",                // Unsupported datatype FLOAT16.
+	"test_castlike_FLOAT16_to_DOUBLE_expanded",       // Unsupported datatype FLOAT16.
+	"test_castlike_FLOAT16_to_FLOAT",                 // Unsupported datatype FLOAT16.
+	"test_castlike_FLOAT16_to_FLOAT_expanded",        // Unsupported datatype FLOAT16.
+	"test_castlike_FLOAT8E4M3FNUZ_to_FLOAT",          // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT8E4M3FNUZ_to_FLOAT_expanded", // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT8E4M3FN_to_FLOAT",            // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT8E4M3FN_to_FLOAT_expanded",   // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT8E5M2FNUZ_to_FLOAT",          // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT8E5M2FNUZ_to_FLOAT_expanded", // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT8E5M2_to_FLOAT",              // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT8E5M2_to_FLOAT_expanded",     // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT_to_BFLOAT16",                // Unsupported datatype BFLOAT16.
+	"test_castlike_FLOAT_to_BFLOAT16_expanded",       // Unsupported datatype BFLOAT16.
+	"test_castlike_FLOAT_to_FLOAT16",                 // Unsupported datatype FLOAT16.
+	"test_castlike_FLOAT_to_FLOAT16_expanded",        // Unsupported datatype FLOAT16.
+	"test_castlike_FLOAT_to_FLOAT8E4M3FN",            // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT_to_FLOAT8E4M3FNUZ",          // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT_to_FLOAT8E4M3FNUZ_expanded", // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT_to_FLOAT8E4M3FN_expanded",   // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT_to_FLOAT8E5M2",              // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT_to_FLOAT8E5M2FNUZ",          // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT_to_FLOAT8E5M2FNUZ_expanded", // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT_to_FLOAT8E5M2_expanded",     // Unsupported datatype FLOAT8.
+	"test_castlike_FLOAT_to_STRING",                  // Unsupported datatype STRING.
+	"test_castlike_FLOAT_to_STRING_expanded",         // Unsupported datatype STRING.
+	"test_castlike_STRING_to_FLOAT",                  // Unsupported datatype STRING.
+	"test_castlike_STRING_to_FLOAT_expanded",         // Unsupported datatype STRING.
 
 	"test_equal_string",                               // Unsupported datatype String.
 	"test_equal_string_broadcast",                     // Unsupported datatype String.
@@ -175,13 +138,10 @@ var ignoredTests = []string{
 	"test_cast_no_saturate_FLOAT16_to_FLOAT8E4M3FN",   // Unsupported datatype.
 	"test_cast_no_saturate_FLOAT16_to_FLOAT8E5M2",     // Unsupported datatype.
 
-	"test_constantofshape_int_shape_zero",   // Empty tensors are not supported by ConstantOfShape
 	"test_gather_elements_0",                // Operator GatherElements is not implemented
 	"test_gather_elements_1",                // Operator GatherElements is not implemented
 	"test_gather_elements_negative_indices", // Operator GatherElements is not implemented
 
-	"test_prelu_broadcast_expanded",   // Opset16
-	"test_prelu_example_expanded",     // Opset16
 	"test_constant_pad_negative_axes", // Unsupported operator Pad
 
 	"test_argmax_keepdims_random_select_last_index",                // Unsupported attribute
@@ -342,7 +302,7 @@ func readTestModel(folder string) (*Model, error) {
 		return nil, err
 	}
 
-	// Currently we support Opset 7-13, hence we enforce this in our tests. All
+	// We support a limited range of opsets, hence we enforce this in our tests. All
 	// tests that fail because of this are ignored.
 	if mp.OpsetImport[0].Version < MinSupportedOpset {
 		mp.OpsetImport[0].Version = MinSupportedOpset
@@ -423,6 +383,10 @@ var expectedTests = []string{
 	"test_atanh_example",
 	"test_cast_DOUBLE_to_FLOAT",
 	"test_cast_FLOAT_to_DOUBLE",
+	"test_castlike_DOUBLE_to_FLOAT",
+	"test_castlike_DOUBLE_to_FLOAT_expanded",
+	"test_castlike_FLOAT_to_DOUBLE",
+	"test_castlike_FLOAT_to_DOUBLE_expanded",
 	"test_concat_1d_axis_0",
 	"test_concat_1d_axis_negative_1",
 	"test_concat_2d_axis_0",
@@ -437,6 +401,7 @@ var expectedTests = []string{
 	"test_concat_3d_axis_negative_3",
 	"test_constant",
 	"test_constantofshape_float_ones",
+	"test_constantofshape_int_shape_zero",
 	"test_constantofshape_int_zeros",
 	"test_conv_with_autopad_same",
 	"test_conv_with_strides_and_asymmetric_padding",
@@ -475,16 +440,16 @@ var expectedTests = []string{
 	"test_gather_1",
 	"test_gather_2d_indices",
 	"test_gather_negative_indices",
-	"test_gemm_default_single_elem_vector_bias",
 	"test_gemm_all_attributes",
 	"test_gemm_alpha",
+	"test_gemm_beta",
 	"test_gemm_default_matrix_bias",
 	"test_gemm_default_no_bias",
 	"test_gemm_default_scalar_bias",
+	"test_gemm_default_single_elem_vector_bias",
 	"test_gemm_default_vector_bias",
-	"test_gemm_transposeA",
 	"test_gemm_default_zero_bias",
-	"test_gemm_beta",
+	"test_gemm_transposeA",
 	"test_gemm_transposeB",
 	"test_greater",
 	"test_greater_bcast",
@@ -513,9 +478,9 @@ var expectedTests = []string{
 	"test_lstm_batchwise",
 	"test_lstm_defaults",
 	"test_lstm_with_initial_bias",
-	"test_matmul_4d",
-	"test_matmul_3d",
 	"test_matmul_2d",
+	"test_matmul_3d",
+	"test_matmul_4d",
 	"test_mul",
 	"test_mul_bcast",
 	"test_mul_example",
@@ -541,8 +506,39 @@ var expectedTests = []string{
 	"test_pow_types_int64_float32",
 	"test_pow_types_int64_int64",
 	"test_prelu_broadcast",
+	"test_prelu_broadcast_expanded",
 	"test_prelu_example",
+	"test_prelu_example_expanded",
+	"test_reduce_max_bool_inputs",
+	"test_reduce_max_default_axes_keepdim_example",
+	"test_reduce_max_default_axes_keepdims_random",
+	"test_reduce_max_do_not_keepdims_example",
+	"test_reduce_max_do_not_keepdims_random",
+	"test_reduce_max_empty_set",
+	"test_reduce_max_keepdims_example",
+	"test_reduce_max_keepdims_random",
+	"test_reduce_max_negative_axes_keepdims_example",
+	"test_reduce_max_negative_axes_keepdims_random",
+	"test_reduce_mean_default_axes_keepdims_example",
+	"test_reduce_mean_default_axes_keepdims_random",
+	"test_reduce_mean_do_not_keepdims_example",
+	"test_reduce_mean_do_not_keepdims_random",
+	"test_reduce_mean_keepdims_example",
+	"test_reduce_mean_keepdims_random",
+	"test_reduce_mean_negative_axes_keepdims_example",
+	"test_reduce_mean_negative_axes_keepdims_random",
+	"test_reduce_min_bool_inputs",
+	"test_reduce_min_default_axes_keepdims_example",
+	"test_reduce_min_default_axes_keepdims_random",
+	"test_reduce_min_do_not_keepdims_example",
+	"test_reduce_min_do_not_keepdims_random",
+	"test_reduce_min_empty_set",
+	"test_reduce_min_keepdims_example",
+	"test_reduce_min_keepdims_random",
+	"test_reduce_min_negative_axes_keepdims_example",
+	"test_reduce_min_negative_axes_keepdims_random",
 	"test_relu",
+	"test_reshape_allowzero_reordered",
 	"test_reshape_extended_dims",
 	"test_reshape_negative_dim",
 	"test_reshape_negative_extended_dims",
@@ -563,30 +559,34 @@ var expectedTests = []string{
 	"test_shape_start_1_end_2",
 	"test_shape_start_1_end_negative_1",
 	"test_shape_start_negative_1",
-	"test_sin",
-	"test_sin_example",
-	"test_sigmoid_example",
 	"test_sigmoid",
+	"test_sigmoid_example",
 	"test_simple_rnn_batchwise",
 	"test_simple_rnn_defaults",
 	"test_simple_rnn_with_initial_bias",
+	"test_sin",
+	"test_sin_example",
 	"test_sinh",
 	"test_sinh_example",
-	"test_slice_negative_axes",
-	"test_slice_default_steps",
 	"test_slice",
 	"test_slice_default_axes",
+	"test_slice_default_steps",
+	"test_slice_end_out_of_bounds",
+	"test_slice_neg",
+	"test_slice_neg_steps",
+	"test_slice_negative_axes",
+	"test_slice_start_out_of_bounds",
 	"test_softmax_axis_0",
 	"test_softmax_axis_1",
 	"test_softmax_axis_2",
 	"test_softmax_default_axis",
-	"test_squeeze_negative_axes",
 	"test_softmax_example",
 	"test_softmax_large_number",
 	"test_softmax_negative_axis",
 	"test_sqrt",
 	"test_sqrt_example",
 	"test_squeeze",
+	"test_squeeze_negative_axes",
 	"test_sub",
 	"test_sub_bcast",
 	"test_sub_example",
@@ -595,9 +595,9 @@ var expectedTests = []string{
 	"test_tan_example",
 	"test_tanh",
 	"test_tanh_example",
-	"test_transpose_all_permutations_2",
 	"test_transpose_all_permutations_0",
 	"test_transpose_all_permutations_1",
+	"test_transpose_all_permutations_2",
 	"test_transpose_all_permutations_3",
 	"test_transpose_all_permutations_4",
 	"test_transpose_all_permutations_5",

@@ -10,6 +10,18 @@ var reduceMaxTypeConstraints = [][]tensor.DataType{
 	{tensor.Uint8, tensor.Int8, tensor.Uint32, tensor.Uint64, tensor.Int32, tensor.Int64, tensor.Float32, tensor.Float64},
 }
 
+// Since opset 18 the axes are an optional input.
+var reduceMax18TypeConstraints = [][]tensor.DataType{
+	{tensor.Uint8, tensor.Int8, tensor.Uint32, tensor.Uint64, tensor.Int32, tensor.Int64, tensor.Float32, tensor.Float64},
+	{tensor.Int64},
+}
+
+// Since opset 20 booleans are supported.
+var reduceMax20TypeConstraints = [][]tensor.DataType{
+	{tensor.Bool, tensor.Uint8, tensor.Int8, tensor.Uint32, tensor.Uint64, tensor.Int32, tensor.Int64, tensor.Float32, tensor.Float64},
+	{tensor.Int64},
+}
+
 var reduceMax11TypeConstraints = [][]tensor.DataType{
 	{tensor.Uint32, tensor.Uint64, tensor.Int32, tensor.Int64, tensor.Float32, tensor.Float64},
 }
@@ -23,8 +35,7 @@ const (
 type ReduceMax struct {
 	ops.BaseOperator
 
-	axes     []int
-	keepDims bool
+	attributes ops.ReduceAttributes
 }
 
 // newReduceMax creates a new reduceMax operator.
@@ -33,47 +44,25 @@ func newReduceMax(version int, typeConstraints [][]tensor.DataType) ops.Operator
 		BaseOperator: ops.NewBaseOperator(
 			version,
 			1,
-			1,
+			ops.ReduceMaxInputs(version),
 			typeConstraints,
 			"reducemax",
 		),
-		axes:     []int{},
-		keepDims: true,
+		attributes: ops.NewReduceAttributes(),
 	}
 }
 
 // Init initializes the reduceMax operator.
 func (r *ReduceMax) Init(n *onnx.NodeProto) error {
 	attributes := n.GetAttribute()
-	if len(attributes) == 0 || len(attributes) > MaxReduceMaxAttributes {
+	if r.Version() < ops.ReduceAxesInputVersion && (len(attributes) == 0 || len(attributes) > MaxReduceMaxAttributes) {
 		return ops.ErrInvalidOptionalAttributeCount(MinReduceMaxAttributes, MaxReduceMaxAttributes, len(attributes), r)
 	}
 
-	for _, attr := range attributes {
-		switch attr.GetName() {
-		case axes:
-			value, err := ops.AnyToIntSlice(attr.GetInts())
-			if err != nil {
-				return err
-			}
-
-			r.axes = value
-		case keepDims:
-			r.keepDims = attr.GetI() == 1
-		default:
-			return ops.ErrInvalidAttribute(attr.GetName(), r)
-		}
-	}
-
-	return nil
+	return r.attributes.Parse(n, r)
 }
 
 // Apply applies the reduceMax operator.
 func (r *ReduceMax) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
-	out, err := ops.Reduce(inputs[0], ops.ReduceMax, r.axes, r.keepDims)
-	if err != nil {
-		return nil, err
-	}
-
-	return []*tensor.Tensor{out}, nil
+	return r.attributes.Apply(inputs, ops.ReduceMax)
 }

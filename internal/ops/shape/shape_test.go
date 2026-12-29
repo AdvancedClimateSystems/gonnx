@@ -108,13 +108,15 @@ func TestShapeStartEnd(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		shape := shapeVersions[15]()
-		assert.Nil(t, shape.Init(&onnx.NodeProto{Attribute: test.attrs}))
+		for _, version := range []int64{15, 19} {
+			shape := shapeVersions[version]()
+			assert.Nil(t, shape.Init(&onnx.NodeProto{Attribute: test.attrs}))
 
-		res, err := shape.Apply([]*tensor.Tensor{ops.Float32TensorFixture(2, 3, 4)})
-		assert.Nil(t, err)
-		assert.Equal(t, tensor.Shape{len(test.expected)}, res[0].Shape())
-		assert.Equal(t, test.expected, tensor.Data[int64](res[0]))
+			res, err := shape.Apply([]*tensor.Tensor{ops.Float32TensorFixture(2, 3, 4)})
+			assert.Nil(t, err)
+			assert.Equal(t, tensor.Shape{len(test.expected)}, res[0].Shape())
+			assert.Equal(t, test.expected, tensor.Data[int64](res[0]))
+		}
 	}
 }
 

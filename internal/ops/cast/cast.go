@@ -10,6 +10,9 @@ var castTypeConstraints = [][]tensor.DataType{
 	{tensor.Bool, tensor.Int16, tensor.Uint16, tensor.Int32, tensor.Uint32, tensor.Int64, tensor.Uint64, tensor.Float32, tensor.Float64},
 }
 
+// minSaturateVersion is the first opset version with the 'saturate' attribute.
+const minSaturateVersion = 19
+
 // Cast represents the ONNX cast operator.
 type Cast struct {
 	ops.BaseOperator
@@ -34,15 +37,23 @@ func newCast(version int, typeConstraints [][]tensor.DataType) ops.Operator {
 func (c *Cast) Init(n *onnx.NodeProto) error {
 	attributes := n.GetAttribute()
 
-	if len(attributes) != 1 {
-		return ops.ErrInvalidAttributeCount(1, len(attributes), c)
+	hasTo := false
+
+	for _, attr := range attributes {
+		switch {
+		case attr.GetName() == "to":
+			c.to = int32(attr.GetI())
+			hasTo = true
+		case attr.GetName() == "saturate" && c.Version() >= minSaturateVersion:
+			// 'saturate' only applies to casts to the float8 types, which are not
+			// supported, so its value does not change anything.
+		default:
+			return ops.ErrInvalidAttribute(attr.GetName(), c)
+		}
 	}
 
-	attr := attributes[0]
-	if attr.GetName() == "to" {
-		c.to = int32(attr.GetI())
-	} else {
-		return ops.ErrInvalidAttribute(attr.GetName(), c)
+	if !hasTo || (c.Version() < minSaturateVersion && len(attributes) != 1) {
+		return ops.ErrInvalidAttributeCount(1, len(attributes), c)
 	}
 
 	return nil

@@ -104,3 +104,22 @@ func TestInputValidationCastLike(t *testing.T) {
 func castLike15BaseOpFixture() ops.BaseOperator {
 	return ops.NewBaseOperator(15, 2, 2, castLikeTypeConstraints, "castlike")
 }
+
+func TestCastLikeSaturate(t *testing.T) {
+	saturate := &onnx.NodeProto{Attribute: []*onnx.AttributeProto{{Name: "saturate", I: 0}}}
+
+	castLike := castLikeVersions[19]()
+	assert.Nil(t, castLike.Init(ops.EmptyNodeProto()))
+	assert.Nil(t, castLike.Init(saturate))
+
+	res, err := castLike.Apply([]*tensor.Tensor{
+		ops.TensorWithBackingFixture([]float32{1.5, -2.5, 3}, 3),
+		ops.TensorWithBackingFixture([]int64{0}, 1),
+	})
+	assert.Nil(t, err)
+	assert.Equal(t, []int64{1, -2, 3}, res[0].Data())
+
+	// 'saturate' does not exist before opset 19.
+	old := castLikeVersions[15]()
+	assert.Equal(t, ops.ErrInvalidAttribute("saturate", old), old.Init(saturate))
+}

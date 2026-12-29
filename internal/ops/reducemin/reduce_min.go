@@ -10,6 +10,18 @@ var reduceMinTypeConstraints = [][]tensor.DataType{
 	{tensor.Uint8, tensor.Int8, tensor.Uint32, tensor.Uint64, tensor.Int32, tensor.Int64, tensor.Float32, tensor.Float64},
 }
 
+// Since opset 18 the axes are an optional input.
+var reduceMin18TypeConstraints = [][]tensor.DataType{
+	{tensor.Uint8, tensor.Int8, tensor.Uint32, tensor.Uint64, tensor.Int32, tensor.Int64, tensor.Float32, tensor.Float64},
+	{tensor.Int64},
+}
+
+// Since opset 20 booleans are supported.
+var reduceMin20TypeConstraints = [][]tensor.DataType{
+	{tensor.Bool, tensor.Uint8, tensor.Int8, tensor.Uint32, tensor.Uint64, tensor.Int32, tensor.Int64, tensor.Float32, tensor.Float64},
+	{tensor.Int64},
+}
+
 var reduceMin11TypeConstraints = [][]tensor.DataType{
 	{tensor.Uint32, tensor.Uint64, tensor.Int32, tensor.Int64, tensor.Float32, tensor.Float64},
 }
@@ -23,8 +35,7 @@ const (
 type ReduceMin struct {
 	ops.BaseOperator
 
-	axes     []int
-	keepDims bool
+	attributes ops.ReduceAttributes
 }
 
 // newReduceMin creates a new reduceMin operator.
@@ -33,47 +44,25 @@ func newReduceMin(version int, typeConstraints [][]tensor.DataType) ops.Operator
 		BaseOperator: ops.NewBaseOperator(
 			version,
 			1,
-			1,
+			ops.ReduceMaxInputs(version),
 			typeConstraints,
 			"reducemin",
 		),
-		axes:     []int{},
-		keepDims: true,
+		attributes: ops.NewReduceAttributes(),
 	}
 }
 
 // Init initializes the reduceMin operator.
 func (r *ReduceMin) Init(n *onnx.NodeProto) error {
 	attributes := n.GetAttribute()
-	if len(attributes) == 0 || len(attributes) > MaxReduceMinAttributes {
+	if r.Version() < ops.ReduceAxesInputVersion && (len(attributes) == 0 || len(attributes) > MaxReduceMinAttributes) {
 		return ops.ErrInvalidOptionalAttributeCount(MinReduceMinAttributes, MaxReduceMinAttributes, len(attributes), r)
 	}
 
-	for _, attr := range attributes {
-		switch attr.GetName() {
-		case axes:
-			value, err := ops.AnyToIntSlice(attr.GetInts())
-			if err != nil {
-				return err
-			}
-
-			r.axes = value
-		case keepDims:
-			r.keepDims = attr.GetI() == 1
-		default:
-			return ops.ErrInvalidAttribute(attr.GetName(), r)
-		}
-	}
-
-	return nil
+	return r.attributes.Parse(n, r)
 }
 
 // Apply applies the reduceMin operator.
 func (r *ReduceMin) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
-	out, err := ops.Reduce(inputs[0], ops.ReduceMin, r.axes, r.keepDims)
-	if err != nil {
-		return nil, err
-	}
-
-	return []*tensor.Tensor{out}, nil
+	return r.attributes.Apply(inputs, ops.ReduceMin)
 }
