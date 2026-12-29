@@ -1,5 +1,7 @@
 package ops
 
+import "math"
+
 // Abs returns the absolute value of an int.
 func Abs(x int) int {
 	if x < 0 {
@@ -66,10 +68,17 @@ func AnyToInt(value interface{}) (int, error) {
 	case int32:
 		return int(data), nil
 	case int64:
-		return int(data), nil
+		return saturateInt(data), nil
 	default:
 		return 0, ErrCast
 	}
+}
+
+// saturateInt converts an int64 to an int, clamping values that do not fit. This only
+// matters on 32-bit platforms, where for example a slice end of INT64_MAX would otherwise
+// be truncated to -1.
+func saturateInt(value int64) int {
+	return int(min(max(value, math.MinInt), math.MaxInt))
 }
 
 // AnyToIntSlice casts the data of a node to an int list. This will only
@@ -98,7 +107,7 @@ func AnyToIntSlice(value interface{}) ([]int, error) {
 		return res, nil
 	case []int64:
 		for _, value := range data {
-			res = append(res, int(value))
+			res = append(res, saturateInt(value))
 		}
 
 		return res, nil
