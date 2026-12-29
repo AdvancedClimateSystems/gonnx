@@ -58,15 +58,6 @@ var ignoredTests = []string{
 	"test_reduce_mean_default_axes_keepdims_example",  // Opset18
 	"test_reduce_mean_do_not_keepdims_example",        // Opset18
 	"test_reduce_mean_keepdims_example",               // Opset18
-	"test_shape_clip_end",                             // Opset15
-	"test_shape_clip_start",                           // Opset15
-	"test_shape_end_1",                                // Opset15
-	"test_shape_end_negative_1",                       // Opset15
-	"test_shape_example",                              // Opset15
-	"test_shape_start_1",                              // Opset15
-	"test_shape_start_1_end_2",                        // Opset15
-	"test_shape_start_1_end_negative_1",               // Opset15
-	"test_shape_start_negative_1",                     // Opset15
 	"test_softmax_default_axis_expanded_ver18",        // Opset18
 	"test_softmax_axis_1_expanded_ver18",              // Opset18
 	"test_softmax_negative_axis_expanded_ver18",       // Opset18
@@ -89,7 +80,7 @@ var ignoredTests = []string{
 	"test_logsoftmax_default_axis_expanded",  // Requires 'Exp' operator.
 	"test_logsoftmax_negative_axis_expanded", // Requires 'Exp' operator.
 	"test_lstm_with_peepholes",               // Sequence lens attribute is not supported yet.
-	"test_relu_expanded_ver18",               // CastLike operator not implemented yet.
+	"test_relu_expanded_ver18",               // Opset18
 	"test_softmax_axis_0_expanded",           // Requires 'Exp' operator.
 	"test_softmax_negative_axis_expanded",    // Requires 'Exp' operator.
 	"test_softmax_large_number_expanded",     // Requires 'Exp' operator.
@@ -101,6 +92,43 @@ var ignoredTests = []string{
 	"test_slice_end_out_of_bounds",           // ONNX expects nil output, but we throw an error.
 	"test_slice_neg_steps",                   // ONNX expects nil output, but we throw an error.
 	"test_slice_neg",                         // ONNX expects nil output, but we throw an error.
+
+	"test_castlike_BFLOAT16_to_FLOAT",                // Opset21
+	"test_castlike_BFLOAT16_to_FLOAT_expanded",       // Opset21
+	"test_castlike_DOUBLE_to_FLOAT",                  // Opset21
+	"test_castlike_DOUBLE_to_FLOAT16",                // Opset21
+	"test_castlike_DOUBLE_to_FLOAT16_expanded",       // Opset21
+	"test_castlike_DOUBLE_to_FLOAT_expanded",         // Opset21
+	"test_castlike_FLOAT16_to_DOUBLE",                // Opset21
+	"test_castlike_FLOAT16_to_DOUBLE_expanded",       // Opset21
+	"test_castlike_FLOAT16_to_FLOAT",                 // Opset21
+	"test_castlike_FLOAT16_to_FLOAT_expanded",        // Opset21
+	"test_castlike_FLOAT8E4M3FNUZ_to_FLOAT",          // Opset21
+	"test_castlike_FLOAT8E4M3FNUZ_to_FLOAT_expanded", // Opset21
+	"test_castlike_FLOAT8E4M3FN_to_FLOAT",            // Opset21
+	"test_castlike_FLOAT8E4M3FN_to_FLOAT_expanded",   // Opset21
+	"test_castlike_FLOAT8E5M2FNUZ_to_FLOAT",          // Opset21
+	"test_castlike_FLOAT8E5M2FNUZ_to_FLOAT_expanded", // Opset21
+	"test_castlike_FLOAT8E5M2_to_FLOAT",              // Opset21
+	"test_castlike_FLOAT8E5M2_to_FLOAT_expanded",     // Opset21
+	"test_castlike_FLOAT_to_BFLOAT16",                // Opset21
+	"test_castlike_FLOAT_to_BFLOAT16_expanded",       // Opset21
+	"test_castlike_FLOAT_to_DOUBLE",                  // Opset21
+	"test_castlike_FLOAT_to_DOUBLE_expanded",         // Opset21
+	"test_castlike_FLOAT_to_FLOAT16",                 // Opset21
+	"test_castlike_FLOAT_to_FLOAT16_expanded",        // Opset21
+	"test_castlike_FLOAT_to_FLOAT8E4M3FN",            // Opset21
+	"test_castlike_FLOAT_to_FLOAT8E4M3FNUZ",          // Opset21
+	"test_castlike_FLOAT_to_FLOAT8E4M3FNUZ_expanded", // Opset21
+	"test_castlike_FLOAT_to_FLOAT8E4M3FN_expanded",   // Opset21
+	"test_castlike_FLOAT_to_FLOAT8E5M2",              // Opset21
+	"test_castlike_FLOAT_to_FLOAT8E5M2FNUZ",          // Opset21
+	"test_castlike_FLOAT_to_FLOAT8E5M2FNUZ_expanded", // Opset21
+	"test_castlike_FLOAT_to_FLOAT8E5M2_expanded",     // Opset21
+	"test_castlike_FLOAT_to_STRING",                  // Opset21
+	"test_castlike_FLOAT_to_STRING_expanded",         // Opset21
+	"test_castlike_STRING_to_FLOAT",                  // Opset21
+	"test_castlike_STRING_to_FLOAT_expanded",         // Opset21
 
 	"test_equal_string",                               // Unsupported datatype String.
 	"test_equal_string_broadcast",                     // Unsupported datatype String.
@@ -152,8 +180,8 @@ var ignoredTests = []string{
 	"test_gather_elements_1",                // Operator GatherElements is not implemented
 	"test_gather_elements_negative_indices", // Operator GatherElements is not implemented
 
-	"test_prelu_broadcast_expanded",   // Unsupported operator CastLike
-	"test_prelu_example_expanded",     // Unsupported operator CastLike
+	"test_prelu_broadcast_expanded",   // Opset16
+	"test_prelu_example_expanded",     // Opset16
 	"test_constant_pad_negative_axes", // Unsupported operator Pad
 
 	"test_argmax_keepdims_random_select_last_index",                // Unsupported attribute
@@ -526,6 +554,15 @@ var expectedTests = []string{
 	"test_reshape_zero_dim",
 	"test_rnn_seq_length",
 	"test_shape",
+	"test_shape_clip_end",
+	"test_shape_clip_start",
+	"test_shape_end_1",
+	"test_shape_end_negative_1",
+	"test_shape_example",
+	"test_shape_start_1",
+	"test_shape_start_1_end_2",
+	"test_shape_start_1_end_negative_1",
+	"test_shape_start_negative_1",
 	"test_sin",
 	"test_sin_example",
 	"test_sigmoid_example",

@@ -23,7 +23,7 @@ func TestPow(t *testing.T) {
 		expected any
 	}{
 		{
-			13,
+			15,
 			[]float32{0, 1, 2, 3},
 			[]float32{1, 1, 1, 1},
 			[][]int{{2, 2}, {2, 2}},

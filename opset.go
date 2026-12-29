@@ -13,6 +13,7 @@ import (
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/atan"
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/atanh"
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/cast"
+	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/castlike"
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/concat"
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/constant"
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/constantofshape"
@@ -69,7 +70,7 @@ import (
 
 const (
 	MinSupportedOpset = 7
-	MaxSupportedOpset = 14
+	MaxSupportedOpset = 15
 )
 
 // opset is a set of operators matching a certain opset version.
@@ -87,6 +88,7 @@ var operators = map[string]ops.OperatorVersions{
 	"Atan":            atan.GetVersions(),
 	"Atanh":           atanh.GetVersions(),
 	"Cast":            cast.GetVersions(),
+	"CastLike":        castlike.GetVersions(),
 	"Concat":          concat.GetVersions(),
 	"Constant":        constant.GetVersions(),
 	"ConstantOfShape": constantofshape.GetVersions(),
