@@ -93,6 +93,9 @@ var ignoredTests = []string{
 	"test_castlike_STRING_to_FLOAT",                  // Unsupported datatype STRING.
 	"test_castlike_STRING_to_FLOAT_expanded",         // Unsupported datatype STRING.
 
+	"test_batchnorm_epsilon_training_mode", // Training is not supported.
+	"test_batchnorm_example_training_mode", // Training is not supported.
+
 	"test_equal_string",                               // Unsupported datatype String.
 	"test_equal_string_broadcast",                     // Unsupported datatype String.
 	"test_cast_INT4_to_INT8",                          // Unsupported datatype INT4.
@@ -381,6 +384,8 @@ var expectedTests = []string{
 	"test_atan_example",
 	"test_atanh",
 	"test_atanh_example",
+	"test_batchnorm_epsilon",
+	"test_batchnorm_example",
 	"test_cast_DOUBLE_to_FLOAT",
 	"test_cast_FLOAT_to_DOUBLE",
 	"test_castlike_DOUBLE_to_FLOAT",
@@ -637,9 +642,10 @@ var expectedTests = []string{
 }
 
 var opNameMap = map[string][]string{
-	"reducemax":  {"reduce_max"},
-	"reducemin":  {"reduce_min"},
-	"reducemean": {"reduce_mean"},
-	"rnn":        {"simple_rnn"},
-	"trilu":      {"tril", "triu"},
+	"batchnormalization": {"batchnorm"},
+	"reducemax":          {"reduce_max"},
+	"reducemin":          {"reduce_min"},
+	"reducemean":         {"reduce_mean"},
+	"rnn":                {"simple_rnn"},
+	"trilu":              {"tril", "triu"},
 }
