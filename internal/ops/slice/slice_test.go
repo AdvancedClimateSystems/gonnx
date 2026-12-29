@@ -1,6 +1,7 @@
 package slice
 
 import (
+	"math"
 	"testing"
 
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops"
@@ -79,6 +80,19 @@ func TestSlice(t *testing.T) {
 			nil,
 			[]int{1, 3},
 			[]float32{4, 5, 6},
+		},
+		{
+			// Selects the last element with an end of INT64_MAX, the way exported
+			// transformer models slice the last dimension off a shape.
+			13,
+			nil,
+			[]int{4},
+			[]int64{-1},
+			[]int64{math.MaxInt64},
+			[]int64{0},
+			[]int64{1},
+			[]int{1},
+			[]float32{3},
 		},
 		{
 			13,

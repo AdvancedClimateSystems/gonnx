@@ -30,6 +30,7 @@ type GRU struct {
 	activations       []string
 	direction         ops.SequenceProcessDirection
 	hiddenSize        int
+	layout            int
 	linearBeforeReset bool
 
 	inputWeights     *ops.PreparedWeights
@@ -83,6 +84,13 @@ func (g *GRU) Init(n *onnx.NodeProto) error {
 			}
 		case ops.HiddenSizeAttr:
 			g.hiddenSize = int(attr.GetI())
+		case ops.LayoutAttr:
+			layout, err := ops.ParseRecurrentLayout(attr, g)
+			if err != nil {
+				return err
+			}
+
+			g.layout = layout
 		case "linear_before_reset":
 			g.linearBeforeReset = ops.Int64ToBool(attr.GetI())
 		default:
@@ -99,21 +107,36 @@ func (g *GRU) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
 		return nil, ops.ErrUnsupportedInput("sequence lens", g.BaseOperator)
 	}
 
-	X, W, R, B, initialH := inputs[0], inputs[1], inputs[2], inputs[3], inputs[5]
+	W, R, B := inputs[1], inputs[2], inputs[3]
+
+	X, states, err := ops.RecurrentInputsToTimeMajor(g.layout, inputs[0], inputs[5])
+	if err != nil {
+		return nil, err
+	}
+
+	initialH := states[0]
 
 	dims, err := ops.ValidateRecurrentInputs(X, W, R, B, initialH, nGates, g.hiddenSize)
 	if err != nil {
 		return nil, err
 	}
 
+	var outputs []*tensor.Tensor
+
 	switch X.DataType() {
 	case tensor.Float32:
-		return gru[float32](g, dims, X, W, R, B, initialH)
+		outputs, err = gru[float32](g, dims, X, W, R, B, initialH)
 	case tensor.Float64:
-		return gru[float64](g, dims, X, W, R, B, initialH)
+		outputs, err = gru[float64](g, dims, X, W, R, B, initialH)
 	default:
 		return nil, ops.ErrInvalidInputType(0, X.DataType().String(), g.BaseOperator)
 	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return ops.RecurrentOutputsToLayout(g.layout, outputs)
 }
 
 // nGates is the number of gates of a GRU: update (z), reset (r) and hidden (h), stored in

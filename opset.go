@@ -61,6 +61,7 @@ import (
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/tan"
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/tanh"
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/transpose"
+	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/trilu"
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/unsqueeze"
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/where"
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops/xor"
@@ -68,7 +69,7 @@ import (
 
 const (
 	MinSupportedOpset = 7
-	MaxSupportedOpset = 13
+	MaxSupportedOpset = 14
 )
 
 // opset is a set of operators matching a certain opset version.
@@ -134,6 +135,7 @@ var operators = map[string]ops.OperatorVersions{
 	"Tan":             tan.GetVersions(),
 	"Tanh":            tanh.GetVersions(),
 	"Transpose":       transpose.GetVersions(),
+	"Trilu":           trilu.GetVersions(),
 	"Unsqueeze":       unsqueeze.GetVersions(),
 	"Xor":             xor.GetVersions(),
 	"Where":           where.GetVersions(),

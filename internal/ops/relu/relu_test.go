@@ -130,3 +130,26 @@ func relu6BaseOpFixture() ops.BaseOperator {
 func relu13BaseOpFixture() ops.BaseOperator {
 	return ops.NewBaseOperator(13, 1, 1, reluTypeConstraints, "relu")
 }
+
+func TestReluIntegers(t *testing.T) {
+	tests := []struct {
+		backing  any
+		expected any
+	}{
+		{[]int8{-4, 0, 3}, []int8{0, 0, 3}},
+		{[]int16{-4, 0, 3}, []int16{0, 0, 3}},
+		{[]int32{-4, 0, 3}, []int32{0, 0, 3}},
+		{[]int64{-4, 0, 3}, []int64{0, 0, 3}},
+	}
+
+	for _, test := range tests {
+		relu := reluVersions[14]()
+
+		inputs, err := relu.ValidateInputs([]*tensor.Tensor{ops.TensorWithBackingFixture(test.backing, 3)})
+		assert.Nil(t, err)
+
+		res, err := relu.Apply(inputs)
+		assert.Nil(t, err)
+		assert.Equal(t, test.expected, res[0].Data())
+	}
+}
