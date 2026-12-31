@@ -11,6 +11,7 @@ var constantVersions = ops.OperatorVersions{
 	11: newConstant11,
 	12: ops.NewOperatorConstructor(newConstant, 12, [][]tensor.DataType{}),
 	13: ops.NewOperatorConstructor(newConstant, 13, [][]tensor.DataType{}),
+	19: ops.NewOperatorConstructor(newConstant, 19, [][]tensor.DataType{}),
 }
 
 func GetVersions() ops.OperatorVersions {

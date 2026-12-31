@@ -1,6 +1,8 @@
 package reshape
 
 import (
+	"slices"
+
 	"github.com/advancedclimatesystems/gonnx/v2/internal/ops"
 	"github.com/advancedclimatesystems/gonnx/v2/onnx"
 	"github.com/advancedclimatesystems/gonnx/v2/tensor"
@@ -16,7 +18,14 @@ const (
 // Reshape represents the ONNX reshape operator.
 type Reshape struct {
 	ops.BaseOperator
+
+	// allowZero makes a 0 in the new shape an empty dimension instead of a copy of the
+	// size of that dimension of the input. It exists since opset 14.
+	allowZero bool
 }
+
+// minAllowZeroVersion is the first opset version with the 'allowzero' attribute.
+const minAllowZeroVersion = 14
 
 // newReshape creates a new reshape operator.
 func newReshape(version int, typeConstraints [][]tensor.DataType) ops.Operator {
@@ -32,7 +41,15 @@ func newReshape(version int, typeConstraints [][]tensor.DataType) ops.Operator {
 }
 
 // Init initializes the reshape operator.
-func (r *Reshape) Init(*onnx.NodeProto) error {
+func (r *Reshape) Init(n *onnx.NodeProto) error {
+	for _, attr := range n.GetAttribute() {
+		if attr.GetName() != "allowzero" || r.Version() < minAllowZeroVersion {
+			return ops.ErrInvalidAttribute(attr.GetName(), r)
+		}
+
+		r.allowZero = attr.GetI() == 1
+	}
+
 	return nil
 }
 
@@ -45,7 +62,7 @@ func (r *Reshape) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
 		return nil, err
 	}
 
-	err = processShape(newShape, t.Shape())
+	err = processShape(newShape, t.Shape(), r.allowZero)
 	if err != nil {
 		return nil, err
 	}
@@ -58,9 +75,13 @@ func (r *Reshape) Apply(inputs []*tensor.Tensor) ([]*tensor.Tensor, error) {
 	return []*tensor.Tensor{out}, nil
 }
 
-func processShape(newShape, currentShape []int) error {
+func processShape(newShape, currentShape []int, allowZero bool) error {
+	if allowZero && slices.Contains(newShape, 0) && slices.Contains(newShape, -1) {
+		return ops.ErrDimension("a shape with a 0 dim size cannot have a -1 dim size when allowzero is set")
+	}
+
 	for i := 0; i < len(newShape); i++ {
-		if newShape[i] == 0 {
+		if newShape[i] == 0 && !allowZero {
 			if i >= len(currentShape) {
 				return ops.ErrDimension("could not infer dim size")
 			}
